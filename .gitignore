@@ -1,0 +1,33 @@
+# Datasets
+viton_hd/
+VITON-HD/
+data/
+
+# Annotation images and packages
+annotation_package/
+annotation_package.tar.gz
+
+# Generated images and model weights
+outputs/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# HPC logs
+logs/
+slurm-*.out
+
+# Backup files
+*_backup.csv
+
+# Credentials
+.env
+*.pem
