@@ -1,0 +1,4 @@
+# Keep every file of the upstream snapshot. The project-wide .gitignore skips folders
+# named data/ and logs/, and upstream's vendored SCHP code contains folders with those names.
+!data/
+!logs/
