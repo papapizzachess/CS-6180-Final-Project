@@ -13,6 +13,11 @@ Whole dataset (uses parse_image and pose_json columns of dataset_inventory.csv):
     python sleeve_ratio.py --inventory annotations/dataset_inventory.csv \
         --dataset-root /path/to/viton_hd --output annotations/sleeve_ratios.csv --debug-dir debug --debug-count 20
 
+Garment cross-check: pass --garment-labels (a CSV with sample_id and cloth_sleeve columns, e.g.
+garment_annotations.csv, or a zero-shot model's output in the same format) and any image whose ratio
+class disagrees with its garment's class gets the flag garment_conflict, for hand review. Medium and
+unclear garment labels are not used for the check. In single-image mode use --garment-label.
+
 All thresholds below are starting values to tune after looking at the debug images.
 """
 import argparse
@@ -38,6 +43,19 @@ THRESHOLD = 0.5       # short if ratio <= THRESHOLD
 NEAR_MARGIN = 0.1     # |ratio - THRESHOLD| <= NEAR_MARGIN is low confidence
 ARMS_DISAGREE = 0.15  # |left - right| above this is flagged
 SLEEVELESS_BELOW = 0.1
+
+
+def garment_class(label):
+    """Map a garment sleeve label to short/long; medium and unclear give None (no check)."""
+    label = (label or "").strip().lower()
+    if label in ("sleeveless", "short"):
+        return "short"
+    return "long" if label == "long" else None
+
+
+def add_conflict(res, garment):
+    if garment_class(garment) and res["label"] and garment_class(garment) != res["label"]:
+        res["flags"].append("garment_conflict")
 
 
 def load_keypoints(path):
@@ -149,6 +167,8 @@ def main():
     p.add_argument("--debug-dir", type=Path)
     p.add_argument("--debug-count", type=int, default=20)
     p.add_argument("--limit", type=int, help="process only the first N inventory rows")
+    p.add_argument("--garment-labels", type=Path, help="CSV with sample_id and cloth_sleeve columns for the garment cross-check")
+    p.add_argument("--garment-label", help="single-image mode: the garment's sleeve label (sleeveless, short, medium, long)")
     p.add_argument("--ids-csv", type=Path, help="process only sample_ids listed in this CSV (e.g. garment_annotations.csv)")
     a = p.parse_args()
     if a.debug_dir:
@@ -157,6 +177,7 @@ def main():
     if a.parse and a.keypoints:
         parse, img = load_parse(a.parse)
         res = sample_ratio(parse, load_keypoints(a.keypoints))
+        add_conflict(res, a.garment_label)
         print(describe(res))
         if a.debug_dir:
             save_debug(img, res, a.debug_dir / (a.parse.stem + "_debug.png"))
@@ -172,8 +193,12 @@ def main():
         rows = [r for r in rows if r["sample_id"] in wanted]
     if a.limit:
         rows = rows[: a.limit]
+    garments = {}
+    if a.garment_labels:
+        with a.garment_labels.open(newline="", encoding="utf-8-sig") as f:
+            garments = {r["sample_id"]: r["cloth_sleeve"] for r in csv.DictReader(f)}
     missing = 0
-    fields = ["sample_id", "split", "ratio", "label", "ratio_left", "ratio_right", "flags"]
+    fields = ["sample_id", "split", "ratio", "label", "ratio_left", "ratio_right", "garment_label", "flags"]
     with a.output.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
@@ -185,14 +210,17 @@ def main():
                 missing += 1
                 flag = "missing_file" if isinstance(e, FileNotFoundError) else "unreadable_file"
                 w.writerow({"sample_id": r["sample_id"], "split": r["split"], "ratio": "", "label": "",
-                            "ratio_left": "", "ratio_right": "", "flags": flag})
+                            "ratio_left": "", "ratio_right": "", "garment_label": garments.get(r["sample_id"], ""),
+                            "flags": flag})
                 continue
+            add_conflict(res, garments.get(r["sample_id"]))
             w.writerow({
                 "sample_id": r["sample_id"], "split": r["split"],
                 "ratio": "" if np.isnan(res["ratio"]) else f"{res['ratio']:.3f}",
                 "label": res["label"],
                 "ratio_left": f"{res['arms']['left']['ratio']:.3f}",
                 "ratio_right": f"{res['arms']['right']['ratio']:.3f}",
+                "garment_label": garments.get(r["sample_id"], ""),
                 "flags": ";".join(res["flags"]),
             })
             if a.debug_dir and i < a.debug_count:
