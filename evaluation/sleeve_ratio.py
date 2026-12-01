@@ -148,6 +148,8 @@ def main():
     p.add_argument("--output", type=Path, default=Path("sleeve_ratios.csv"))
     p.add_argument("--debug-dir", type=Path)
     p.add_argument("--debug-count", type=int, default=20)
+    p.add_argument("--limit", type=int, help="process only the first N inventory rows")
+    p.add_argument("--ids-csv", type=Path, help="process only sample_ids listed in this CSV (e.g. garment_annotations.csv)")
     a = p.parse_args()
     if a.debug_dir:
         a.debug_dir.mkdir(parents=True, exist_ok=True)
@@ -164,13 +166,27 @@ def main():
         p.error("give --parse and --keypoints, or --inventory and --dataset-root")
     with a.inventory.open(newline="", encoding="utf-8-sig") as f:
         rows = [r for r in csv.DictReader(f) if r["valid"] == "1"]
+    if a.ids_csv:
+        with a.ids_csv.open(newline="", encoding="utf-8-sig") as f:
+            wanted = {r["sample_id"] for r in csv.DictReader(f)}
+        rows = [r for r in rows if r["sample_id"] in wanted]
+    if a.limit:
+        rows = rows[: a.limit]
+    missing = 0
     fields = ["sample_id", "split", "ratio", "label", "ratio_left", "ratio_right", "flags"]
     with a.output.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
         for i, r in enumerate(rows):
-            parse, img = load_parse(a.dataset_root / r["parse_image"])
-            res = sample_ratio(parse, load_keypoints(a.dataset_root / r["pose_json"]))
+            try:
+                parse, img = load_parse(a.dataset_root / r["parse_image"])
+                res = sample_ratio(parse, load_keypoints(a.dataset_root / r["pose_json"]))
+            except (FileNotFoundError, ValueError, KeyError, IndexError) as e:
+                missing += 1
+                flag = "missing_file" if isinstance(e, FileNotFoundError) else "unreadable_file"
+                w.writerow({"sample_id": r["sample_id"], "split": r["split"], "ratio": "", "label": "",
+                            "ratio_left": "", "ratio_right": "", "flags": flag})
+                continue
             w.writerow({
                 "sample_id": r["sample_id"], "split": r["split"],
                 "ratio": "" if np.isnan(res["ratio"]) else f"{res['ratio']:.3f}",
@@ -183,7 +199,7 @@ def main():
                 save_debug(img, res, a.debug_dir / f"{r['sample_id']}_debug.png")
             if (i + 1) % 1000 == 0:
                 print(f"{i + 1}/{len(rows)}")
-    print(f"Wrote {a.output}")
+    print(f"Wrote {a.output}: {len(rows)} rows, {missing} skipped (missing or unreadable files)")
 
 
 if __name__ == "__main__":
