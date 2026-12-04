@@ -31,3 +31,9 @@ slurm-*.out
 # Credentials
 .env
 *.pem
+
+# Local evaluation artifacts
+/results/
+__pycache__/
+.pytest_cache/
+*.pyc
