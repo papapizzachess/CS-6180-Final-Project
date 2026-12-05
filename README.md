@@ -11,7 +11,8 @@ Done:
 - Sleeve-ratio script, checked against the hand labels
 - Method B v0 masks for the 40 dev cases
 - CatVTON input folders for the dev cases (baseline and Method B)
-- CatVTON outputs for the 40 dev cases, baseline and Method B, with frozen weights (40/40 each; see step 6). Not scored yet.
+- CatVTON outputs for the 40 dev cases, baseline and Method B, with frozen weights (40/40 each; see step 6)
+- Evaluation of those outputs (preservation error, mask area, automatic sleeve length): `experiments/dev_v0/README.md`
 
 Written, not yet run on real outputs:
 - Evaluation pipeline (`evaluation/`): SSIM and LPIPS on paired cases, preservation error and mask area on all cases, and a matched-case comparison against the baseline
@@ -32,6 +33,7 @@ Not done yet:
 | `tests/` | `test_metrics.py` (unit tests for the metrics on synthetic images) |
 | `annotations/` | `dataset_inventory.csv` (13,679 VITON-HD samples), `garment_annotations.csv` (230 hand labels) |
 | `splits/` | `dev_unpaired.csv` (40 cases), `dev_paired.csv` (10), `test_unpaired.csv` (200), `test_paired.csv` (100) |
+| `experiments/` | `dev_v0/`: evaluation of the dev outputs, baseline vs Method B v0 (README and CSVs) |
 
 `masks/method_b.py` imports `masks/sleeve_ratio.py`, so keep the two in the same folder. `evaluation/` is a Python package: run its scripts with `python3 -m evaluation.<name>` from the repo root, not by file path.
 
@@ -89,7 +91,7 @@ sbatch /courses/CS6180.202710/shared/final_proj/group3/catvton/run_catvton_folde
 ```
 Outputs land in `<output folder>/vitonhd-512/unpaired/`, named by case ID. The `--repaint` flag is off in the current runs; whether to turn it on is undecided. Details are in `catvton/README.md`.
 
-Dev runs done on 2026-12-04 (frozen weights): the inputs are the `dev_baseline` and `dev_method_b` input sets in `/courses/CS6180.202710/shared/final_proj/group3/catvton_input`. The outputs are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_baseline/vitonhd-512/unpaired` and `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_method_b/vitonhd-512/unpaired` (40 JPEGs each, 384×512). Side-by-side sheets from `catvton/explorer/ab_sheet.py` are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/ab_sheets`, one per 10 cases; each row shows the person, the target garment, both masks and both results. The Method B masks differ from the default mask in all 40 cases and cover 91% of its area on average.
+Dev runs done on 2026-12-04 (frozen weights): CatVTON read the input folders `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_baseline` and `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_method_b`, unzipped from `dev_baseline.zip` and `dev_method_b.zip` in `/courses/CS6180.202710/shared/final_proj/group3/catvton_input`. The masks it used are in each folder's `test/agnostic-mask/<case_id>_mask.png`: the VITON-HD default masks (renamed per case) in `dev_baseline`, and the Method B v0 masks, made before `--protect-hands` existed, in `dev_method_b`. The outputs are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_baseline/vitonhd-512/unpaired` and `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_method_b/vitonhd-512/unpaired` (40 JPEGs each, 384×512). Side-by-side sheets from `catvton/explorer/ab_sheet.py` are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/ab_sheets`, one per 10 cases; each row shows the person, the target garment, both masks and both results. The Method B masks differ from the default mask in all 40 cases and cover 91% of its area on average.
 
 **7. Evaluate** (one CSV per method, then one comparison)
 ```bash
@@ -101,6 +103,8 @@ python3 -m evaluation.aggregate_results --split-csv splits/dev_unpaired.csv \
   --input-csvs results/dev_baseline.csv results/dev_method_b.csv --baseline baseline --output-dir results/dev_summary
 ```
 `evaluate.py` expects generated images named `<case_id>.png` (or `.jpg`) and, with `--mask-dir`, masks named `<case_id>_mask.png`. The baseline's mask area is read from the dataset's `agnostic-mask` files. SSIM and LPIPS are computed only for paired cases. Preservation error is the mean absolute pixel difference over background, hair, face, pants, legs and shoes from the source parse map; arms and hands are not included. `aggregate_results.py` compares methods only on cases that succeeded for every method and reports the failure counts in `failure_summary.csv`.
+
+On Explorer, the Method B masks of the dev run are in `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_method_b/test/agnostic-mask`, so `--mask-dir` can point there. The dev results are in `experiments/dev_v0/README.md`.
 
 **Training feasibility test** (GPU node, CatVTON environment)
 ```bash

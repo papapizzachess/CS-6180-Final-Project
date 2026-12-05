@@ -45,6 +45,7 @@ The folder holds:
 - `run_catvton.sbatch`: the same file as `explorer/run_catvton.sbatch`.
 - `run_catvton_folders.sbatch`, `ab_sheet.py` and `schp_parse.py`: the same files as in `explorer/`.
 - `SCHP/`: a link to the SCHP folder in `hf_cache`, which holds the LIP checkpoint (`exp-schp-201908261155-lip.pth`) that `schp_parse.py` uses.
+- `inputs/`: the two dev input folders, `dev_baseline` and `dev_method_b`, unzipped from `group3/catvton_input`. Their `test/agnostic-mask/` folders hold the masks the dev runs used.
 
 ### Dev input folders: `run_catvton_folders.sbatch`
 
