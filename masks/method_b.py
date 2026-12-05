@@ -10,6 +10,12 @@ target garment still has room) and, outside it, keeps only:
     the target sleeve end, so forearm skin and hands are protected when the sleeves are short.
 The wide margin of the default mask around the arms and into the background is removed.
 
+Hand protection (--protect-hands, off by default, an ablation): for each usable arm, arm-label pixels
+(parse 14/15, which include the hand) lying more than --hand-gap x shoulder-to-wrist length beyond the
+wrist keypoint, measured along the elbow-to-wrist direction, are removed from the mask. Garment pixels
+are never removed, so a sleeve that covers the hand stays inside the mask. Arms on a fallback side and
+fallback pairs are left unchanged.
+
 Fallback (see the report's Method section): if an arm's shoulder, elbow or wrist keypoint is unusable,
 that arm's side keeps the default mask and the pair is logged as ok_one_arm_fallback. If both arms, or
 the shoulder or hip points, are unusable, the whole pair uses the default mask (fallback_*).
@@ -36,6 +42,7 @@ BAND = 0.14          # arm band half-width as a fraction of shoulder-to-wrist le
 MARGIN = 15          # pixels of dilation around the garment and arm band
 SOURCE_IDS = [5, 6, 7]   # upper clothes, dress, coat
 NECK_ID = 10
+HAND_GAP = 0.05      # --protect-hands: keep this fraction of shoulder-to-wrist length past the wrist
 TARGET_END = {"short": T_SHORT, "long": T_LONG}
 
 
@@ -73,10 +80,25 @@ def band(shape, line, half_width):
     return np.array(img) > 0
 
 
+def hand_region(parse, kp, arm, gap_frac):
+    """Arm-label pixels more than gap_frac x arm length beyond the wrist, along elbow-to-wrist."""
+    cfg = sr.ARMS[arm]
+    elbow, wrist = kp[cfg["elbow"], :2], kp[cfg["wrist"], :2]
+    forearm = wrist - elbow
+    n = np.linalg.norm(forearm)
+    if n == 0:
+        return np.zeros(parse.shape, dtype=bool)
+    length = np.linalg.norm(kp[cfg["shoulder"], :2] - elbow) + n
+    ys, xs = np.mgrid[: parse.shape[0], : parse.shape[1]]
+    beyond = ((xs - wrist[0]) * forearm[0] + (ys - wrist[1]) * forearm[1]) / n
+    return (parse == cfg["label"]) & (beyond > gap_frac * length)
+
+
 def method_b_mask(default, parse, kp, source_class, target_class, t_short=T_SHORT, t_long=T_LONG,
-                  band_frac=BAND, margin=MARGIN):
+                  band_frac=BAND, margin=MARGIN, protect_hands=False, hand_gap=HAND_GAP):
     """Return (mask, info). mask is the default mask unchanged when status starts with 'fallback'."""
-    info = {"status": "ok", "src_left": "", "src_right": "", "end_left": "", "end_right": ""}
+    info = {"status": "ok", "src_left": "", "src_right": "", "end_left": "", "end_right": "",
+            "hand_px_left": "", "hand_px_right": ""}
     default = default.astype(bool)
     target_end = {"short": t_short, "long": t_long}.get(target_class)
     if target_end is None:
@@ -115,6 +137,11 @@ def method_b_mask(default, parse, kp, source_class, target_class, t_short=T_SHOR
             side = (cols > cx) if n == "left" else (cols < cx)
             mask |= default & np.broadcast_to(side, default.shape)
         info["status"] = "ok_one_arm_fallback:" + ",".join(missing_arms)
+    if protect_hands:
+        for name in usable:
+            hand = mask & hand_region(parse, kp, name, hand_gap)
+            info[f"hand_px_{name}"] = int(hand.sum())
+            mask &= ~hand
     return mask, info
 
 
@@ -127,6 +154,9 @@ def main():
     ap.add_argument("--t-long", type=float, default=T_LONG)
     ap.add_argument("--band", type=float, default=BAND)
     ap.add_argument("--margin", type=int, default=MARGIN)
+    ap.add_argument("--protect-hands", action="store_true", help="remove hand pixels beyond the wrist (ablation)")
+    ap.add_argument("--hand-gap", type=float, default=HAND_GAP,
+                    help="with --protect-hands: fraction of shoulder-to-wrist length kept past the wrist")
     ap.add_argument("--n", type=int, help="process only the first N cases")
     a = ap.parse_args()
 
@@ -137,7 +167,7 @@ def main():
     if a.n:
         rows = rows[: a.n]
     fields = ["case_id", "person_id", "source_sleeve", "target_sleeve", "status", "area_default", "area_method_b",
-              "area_ratio", "src_left", "src_right", "end_left", "end_right"]
+              "area_ratio", "src_left", "src_right", "end_left", "end_right", "hand_px_left", "hand_px_right"]
     done, fallbacks, partial = 0, 0, 0
     with (out / "method_b_log.csv").open("w", newline="") as logf:
         w = csv.DictWriter(logf, fieldnames=fields)
@@ -152,7 +182,7 @@ def main():
                 print(f"{r['case_id']}: skipped ({type(e).__name__})")
                 continue
             mask, info = method_b_mask(default, parse, kp, r["source_sleeve"], r["target_sleeve"],
-                                       a.t_short, a.t_long, a.band, a.margin)
+                                       a.t_short, a.t_long, a.band, a.margin, a.protect_hands, a.hand_gap)
             Image.fromarray(mask.astype(np.uint8) * 255).save(out / f"{r['case_id']}_mask.png")
             done += 1
             fallbacks += info["status"].startswith("fallback")
@@ -161,7 +191,7 @@ def main():
                         "target_sleeve": r["target_sleeve"], "status": info["status"],
                         "area_default": int(default.sum()), "area_method_b": int(mask.sum()),
                         "area_ratio": f"{mask.sum() / max(default.sum(), 1):.2f}",
-                        **{k: info[k] for k in ("src_left", "src_right", "end_left", "end_right")}})
+                        **{k: info[k] for k in fields[8:]}})
     print(f"Wrote {done} masks to {out}; {fallbacks} fell back entirely to the default mask, "
           f"{partial} used the default on one side. Log: {out / 'method_b_log.csv'}")
 
