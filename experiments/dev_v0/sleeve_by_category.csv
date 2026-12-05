@@ -1,0 +1,9 @@
+category,method,total,measurable,correct,accuracy,coverage,verified_correct_rate
+long_to_long,baseline,10,8,8,1.0,0.8,0.8
+long_to_long,method_b,10,8,8,1.0,0.8,0.8
+long_to_short,baseline,10,10,10,1.0,1.0,1.0
+long_to_short,method_b,10,10,10,1.0,1.0,1.0
+short_to_long,baseline,10,10,8,0.8,1.0,0.8
+short_to_long,method_b,10,10,8,0.8,1.0,0.8
+short_to_short,baseline,10,10,10,1.0,1.0,1.0
+short_to_short,method_b,10,10,10,1.0,1.0,1.0

@@ -1,0 +1,3 @@
+method,total_cases,successful_cases,failed_cases,missing_cases,success_rate
+baseline,40,40,0,0,1.0
+method_b,40,40,0,0,1.0

@@ -1,0 +1,3 @@
+method,total,measurable,correct,accuracy,coverage,verified_correct_rate
+baseline,40,38,36,0.9473684210526315,0.95,0.9
+method_b,40,38,36,0.9473684210526315,0.95,0.9
