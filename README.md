@@ -12,9 +12,13 @@ Done:
 - Method B v0 masks for the 40 dev cases
 - CatVTON input folders for the dev cases (baseline and Method B)
 
+Written, not yet run on real outputs:
+- Evaluation pipeline (`evaluation/`): SSIM and LPIPS on paired cases, preservation error and mask area on all cases, and a matched-case comparison against the baseline
+- Training feasibility test (`catvton/train_spike.py`)
+
 Not done yet:
 - CatVTON outputs for baseline and Method B (no results to compare yet)
-- Metrics code (the `evaluation/` folder is reserved for it)
+- Sleeve-length metric on generated images
 - Method A, equal-area control, and the LoRA stage
 
 ## Repository layout
@@ -23,17 +27,19 @@ Not done yet:
 | --- | --- |
 | `dataset/` | `prepare_dataset.py`, `annotate_garments.py`, `create_splits.py`, `compare_ratio_labels.py` |
 | `masks/` | `sleeve_ratio.py`, `agnostic_mask.py`, `method_b.py`, `view_masks.py` |
-| `catvton/` | `make_catvton_inputs.py`, the CatVTON code snapshot (`upstream/`), the Explorer run script (`explorer/`), and its own `README.md` |
+| `catvton/` | `make_catvton_inputs.py`, `train_spike.py`, the CatVTON code snapshot (`upstream/`), the Explorer run script (`explorer/`), and its own `README.md` |
+| `evaluation/` | `evaluate.py`, `aggregate_results.py`, `metrics/reconstruction.py` (SSIM, LPIPS), `metrics/preservation.py` (preservation error, mask area) |
+| `tests/` | `test_metrics.py` (unit tests for the metrics on synthetic images) |
 | `annotations/` | `dataset_inventory.csv` (13,679 VITON-HD samples), `garment_annotations.csv` (230 hand labels) |
 | `splits/` | `dev_unpaired.csv` (40 cases), `dev_paired.csv` (10), `test_unpaired.csv` (200), `test_paired.csv` (100) |
-| `evaluation/` | Reserved for model evaluation code. Empty for now. |
 
-`masks/method_b.py` imports `masks/sleeve_ratio.py`, so keep the two in the same folder.
+`masks/method_b.py` imports `masks/sleeve_ratio.py`, so keep the two in the same folder. `evaluation/` is a Python package: run its scripts with `python3 -m evaluation.<name>` from the repo root, not by file path.
 
 ## Setup
 
-- Python 3 with `numpy` and `Pillow` is enough for everything except CatVTON itself. All scripts run on a CPU.
-- CatVTON has its own pinned environment and run instructions in `catvton/README.md`.
+- Python 3 with `numpy` and `Pillow` is enough for the dataset and mask scripts. They run on a CPU.
+- CatVTON (including `catvton/train_spike.py`) has its own pinned environment and run instructions in `catvton/README.md`.
+- The evaluation code needs `pip install -r requirements-eval.txt` (torch, scikit-image, lpips, pandas, pytest; exact versions in `requirements-eval-lock.txt`). It runs on a CPU; `--device cuda` speeds up LPIPS. Run the tests with `python3 -m pytest tests/`.
 - The VITON-HD dataset is not in the repo. Scripts take it as `--dataset-root`, a folder containing `train/`, `test/`, `train_pairs.txt` and `test_pairs.txt`. Each of `train/` and `test/` needs `image`, `cloth`, `cloth-mask`, `image-parse-v3`, `openpose_json` and `agnostic-mask`.
 - The team copy on Explorer was at `/scratch/li.b2/viton_hd`. `/scratch` is purged monthly, so copy anything you need to keep to the group folder.
 
@@ -78,6 +84,23 @@ python3 catvton/make_catvton_inputs.py --split-csv splits/dev_unpaired.csv \
 
 **6. Run CatVTON on each folder** (Siting). See `catvton/README.md`. Use the same settings for both runs (same checkpoint, `--mixed_precision fp16`, same batch size) and do not pass `--eval_pair`. Outputs land in `<output_dir>/vitonhd-512/unpaired/`, named by case ID. The `--repaint` flag is off in the current runs; whether to turn it on is undecided.
 
+**7. Evaluate** (one CSV per method, then one comparison)
+```bash
+python3 -m evaluation.evaluate --split-csv splits/dev_unpaired.csv --dataset-root <ROOT> \
+  --generated-dir <baseline_outputs> --method baseline --output-csv results/dev_baseline.csv
+python3 -m evaluation.evaluate --split-csv splits/dev_unpaired.csv --dataset-root <ROOT> \
+  --generated-dir <method_b_outputs> --method method_b --mask-dir method_b_dev --output-csv results/dev_method_b.csv
+python3 -m evaluation.aggregate_results --split-csv splits/dev_unpaired.csv \
+  --input-csvs results/dev_baseline.csv results/dev_method_b.csv --baseline baseline --output-dir results/dev_summary
+```
+`evaluate.py` expects generated images named `<case_id>.png` (or `.jpg`) and, with `--mask-dir`, masks named `<case_id>_mask.png`. The baseline's mask area is read from the dataset's `agnostic-mask` files. SSIM and LPIPS are computed only for paired cases. Preservation error is the mean absolute pixel difference over background, hair, face, pants, legs and shoes from the source parse map; arms and hands are not included. `aggregate_results.py` compares methods only on cases that succeeded for every method and reports the failure counts in `failure_summary.csv`.
+
+**Training feasibility test** (GPU node, CatVTON environment)
+```bash
+python3 catvton/train_spike.py --data-root <ROOT> --steps 2 --sanity-n 1 --sanity-steps 5   # smoke test
+python3 catvton/train_spike.py --data-root <ROOT> --steps 50 --out-dir <out>
+```
+
 ## Scripts
 
 | Script | What it does |
@@ -91,6 +114,9 @@ python3 catvton/make_catvton_inputs.py --split-csv splits/dev_unpaired.csv \
 | `masks/method_b.py` | Method B v0: starts from the dataset mask and removes pixels |
 | `masks/view_masks.py` | Overlays masks on person images in a contact sheet |
 | `catvton/make_catvton_inputs.py` | Builds the folder that CatVTON's `inference.py` reads |
+| `catvton/train_spike.py` | Feasibility test for fine-tuning CatVTON (LoRA or self-attention); reports memory, time per step, loss and before/after samples |
+| `evaluation/evaluate.py` | Scores one method's outputs per case (SSIM, LPIPS, preservation error, mask area) |
+| `evaluation/aggregate_results.py` | Combines per-method results on matched cases and compares each method with the baseline |
 
 ## Conventions
 

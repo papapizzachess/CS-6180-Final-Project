@@ -112,8 +112,10 @@ def evaluate(args):
             )
 
             if args.mask_dir:
+                # Same naming as masks/method_b.py and
+                # catvton/make_catvton_inputs.py.
                 mask = find_image(
-                    args.mask_dir, case_id
+                    args.mask_dir, f"{case_id}_mask"
                 )
 
                 if mask is None:
@@ -206,7 +208,8 @@ def main():
     )
 
     parser.add_argument(
-        "--mask-dir", default=None
+        "--mask-dir", default=None,
+        help="folder of <case_id>_mask.png"
     )
 
     parser.add_argument(
