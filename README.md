@@ -11,13 +11,13 @@ Done:
 - Sleeve-ratio script, checked against the hand labels
 - Method B v0 masks for the 40 dev cases
 - CatVTON input folders for the dev cases (baseline and Method B)
+- CatVTON outputs for the 40 dev cases, baseline and Method B, with frozen weights (40/40 each; see step 6). Not scored yet.
 
 Written, not yet run on real outputs:
 - Evaluation pipeline (`evaluation/`): SSIM and LPIPS on paired cases, preservation error and mask area on all cases, and a matched-case comparison against the baseline
 - Training feasibility test (`catvton/train_spike.py`)
 
 Not done yet:
-- CatVTON outputs for baseline and Method B (no results to compare yet)
 - Sleeve-length metric on generated images
 - Method A, equal-area control, and the LoRA stage
 
@@ -27,7 +27,7 @@ Not done yet:
 | --- | --- |
 | `dataset/` | `prepare_dataset.py`, `annotate_garments.py`, `create_splits.py`, `compare_ratio_labels.py` |
 | `masks/` | `sleeve_ratio.py`, `agnostic_mask.py`, `method_b.py`, `view_masks.py` |
-| `catvton/` | `make_catvton_inputs.py`, `train_spike.py`, the CatVTON code snapshot (`upstream/`), the Explorer run script (`explorer/`), and its own `README.md` |
+| `catvton/` | `make_catvton_inputs.py`, `train_spike.py`, the CatVTON code snapshot (`upstream/`), the Explorer scripts (`explorer/`: run scripts, `ab_sheet.py`, `schp_parse.py`), and its own `README.md` |
 | `evaluation/` | `evaluate.py`, `aggregate_results.py`, `metrics/reconstruction.py` (SSIM, LPIPS), `metrics/preservation.py` (preservation error, mask area) |
 | `tests/` | `test_metrics.py` (unit tests for the metrics on synthetic images) |
 | `annotations/` | `dataset_inventory.csv` (13,679 VITON-HD samples), `garment_annotations.csv` (230 hand labels) |
@@ -41,7 +41,7 @@ Not done yet:
 - CatVTON (including `catvton/train_spike.py`) has its own pinned environment and run instructions in `catvton/README.md`.
 - The evaluation code needs `pip install -r requirements-eval.txt` (torch, scikit-image, lpips, pandas, pytest; exact versions in `requirements-eval-lock.txt`). It runs on a CPU; `--device cuda` speeds up LPIPS. Run the tests with `python3 -m pytest tests/`.
 - The VITON-HD dataset is not in the repo. Scripts take it as `--dataset-root`, a folder containing `train/`, `test/`, `train_pairs.txt` and `test_pairs.txt`. Each of `train/` and `test/` needs `image`, `cloth`, `cloth-mask`, `image-parse-v3`, `openpose_json` and `agnostic-mask`.
-- The team copy on Explorer was at `/scratch/li.b2/viton_hd`. `/scratch` is purged monthly, so copy anything you need to keep to the group folder.
+- The team copy on Explorer is at `/courses/CS6180.202710/shared/final_proj/group3/viton_hd` (the group folder). Don't rely on `/scratch/li.b2/viton_hd`: `/scratch` is purged monthly.
 
 Run every command from the repo root. Replace `<ROOT>` with the dataset root.
 
@@ -82,7 +82,14 @@ python3 catvton/make_catvton_inputs.py --split-csv splits/dev_unpaired.csv \
   --dataset-root <ROOT> --mask-dir method_b_dev --output-root catvton_in/dev_method_b --copy
 ```
 
-**6. Run CatVTON on each folder** (Siting). See `catvton/README.md`. Use the same settings for both runs (same checkpoint, `--mixed_precision fp16`, same batch size) and do not pass `--eval_pair`. Outputs land in `<output_dir>/vitonhd-512/unpaired/`, named by case ID. The `--repaint` flag is off in the current runs; whether to turn it on is undecided.
+**6. Run CatVTON on each folder** (Siting). Run both folders in one job, so they get the same settings (same checkpoint, `--mixed_precision fp16`, batch size 4, seed 555), without `--eval_pair`:
+```bash
+sbatch /courses/CS6180.202710/shared/final_proj/group3/catvton/run_catvton_folders.sbatch \
+  <baseline input folder> <output root>/dev_baseline <method B input folder> <output root>/dev_method_b
+```
+Outputs land in `<output folder>/vitonhd-512/unpaired/`, named by case ID. The `--repaint` flag is off in the current runs; whether to turn it on is undecided. Details are in `catvton/README.md`.
+
+Dev runs done on 2026-12-04 (frozen weights): the inputs are the `dev_baseline` and `dev_method_b` input sets in `/courses/CS6180.202710/shared/final_proj/group3/catvton_input`. The outputs are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_baseline/vitonhd-512/unpaired` and `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_method_b/vitonhd-512/unpaired` (40 JPEGs each, 384×512). Side-by-side sheets from `catvton/explorer/ab_sheet.py` are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/ab_sheets`, one per 10 cases; each row shows the person, the target garment, both masks and both results. The Method B masks differ from the default mask in all 40 cases and cover 91% of its area on average.
 
 **7. Evaluate** (one CSV per method, then one comparison)
 ```bash
@@ -115,6 +122,10 @@ python3 catvton/train_spike.py --data-root <ROOT> --steps 50 --out-dir <out>
 | `masks/view_masks.py` | Overlays masks on person images in a contact sheet. With `--by-case`, `--mask-dir` and `--compare-mask-dir` are read per case (`<case_id>_mask.png`); `--category` shows one category only |
 | `catvton/make_catvton_inputs.py` | Builds the folder that CatVTON's `inference.py` reads |
 | `catvton/train_spike.py` | Feasibility test for fine-tuning CatVTON (LoRA or self-attention); reports memory, time per step, loss and before/after samples |
+| `catvton/explorer/run_catvton.sbatch` | Runs the group's CatVTON on the first N VITON-HD test pairs (paired setting), as a quick check |
+| `catvton/explorer/run_catvton_folders.sbatch` | Runs the group's CatVTON on one or more input folders in one job (unpaired, same settings for every folder) |
+| `catvton/explorer/ab_sheet.py` | Side-by-side sheets of the baseline and Method B runs: person, target garment, both masks and both results |
+| `catvton/explorer/schp_parse.py` | SCHP human parsing (LIP labels) for a folder of images, for example CatVTON outputs, without compiling SCHP's CUDA extension |
 | `evaluation/evaluate.py` | Scores one method's outputs per case (SSIM, LPIPS, preservation error, mask area) |
 | `evaluation/aggregate_results.py` | Combines per-method results on matched cases and compares each method with the baseline |
 

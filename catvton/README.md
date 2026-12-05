@@ -26,16 +26,50 @@ They are downloaded from Hugging Face on first use:
 
 ### Shared copy (no install)
 
-wen.sit keeps a ready-to-use copy in `/home/wen.sit/catvton_shared`. From an OnDemand shell (Clusters → `>_` Shell Access):
+Group 3 has a ready-to-use copy in the course folder, `/courses/CS6180.202710/shared/final_proj/group3/catvton`. Course folders are not purged during the term. From an OnDemand shell (Clusters → `>_` Shell Access):
 
-    sbatch /home/wen.sit/catvton_shared/run_catvton.sbatch          # first 20 VITON-HD test pairs
-    sbatch --time=HH:MM:SS /home/wen.sit/catvton_shared/run_catvton.sbatch N   # first N pairs
+    sbatch /courses/CS6180.202710/shared/final_proj/group3/catvton/run_catvton.sbatch          # first 20 VITON-HD test pairs
+    sbatch --time=HH:MM:SS /courses/CS6180.202710/shared/final_proj/group3/catvton/run_catvton.sbatch N   # first N pairs
 
-- Results go to `~/catvton_out/vitonhd_<N>/vitonhd-512/paired`.
+- The script reads the first N pairs of `test_pairs.txt` from the group's VITON-HD copy, `/courses/CS6180.202710/shared/final_proj/group3/viton_hd`, and runs the paired setting (`--eval_pair`). For the dev input folders (step 6 of the main README), use `run_catvton_folders.sbatch` below.
+- Results go to `~/catvton_out/vitonhd_<N>/vitonhd-512/paired` in your own home folder.
 - The log goes to `~/catvton-<job id>.log`. Its last line starts with `DONE`.
-- The job uses the `courses-gpu` partition and the `cs6180.202710` account. If you are not in CS6180, add `--account=<your account>` right after `sbatch`.
+- The job uses the `courses-gpu` partition (one V100) and the `cs6180.202710` account. If you are not in CS6180, add `--account=<your account>` right after `sbatch`.
+- 20 pairs took 1 min 43 s on a V100, including model loading.
 
-The script is also in `explorer/run_catvton.sbatch`.
+The folder holds:
+
+- `CatVTON/`: a clone of the fork at `5bad478`, the same code as `upstream/`.
+- `env/`: a venv built from `upstream/requirements.txt` with Explorer's system Python 3.9, as in "Own install" below.
+- `hf_cache/`: the model weights listed above. The script sets `HF_HUB_OFFLINE=1`, so it only reads them.
+- `run_catvton.sbatch`: the same file as `explorer/run_catvton.sbatch`.
+- `run_catvton_folders.sbatch`, `ab_sheet.py` and `schp_parse.py`: the same files as in `explorer/`.
+- `SCHP/`: a link to the SCHP folder in `hf_cache`, which holds the LIP checkpoint (`exp-schp-201908261155-lip.pth`) that `schp_parse.py` uses.
+
+### Dev input folders: `run_catvton_folders.sbatch`
+
+Runs CatVTON on input folders built by `make_catvton_inputs.py` (step 5 of the main README), in the unpaired setting:
+
+    sbatch /courses/CS6180.202710/shared/final_proj/group3/catvton/run_catvton_folders.sbatch <input folder> <output folder> [<input folder> <output folder> ...]
+
+- The folders run one after another in one job with the same settings: same weights, fp16, batch size 4, seed 555, and CatVTON's defaults for the rest (50 steps, guidance 2.5, 384×512, no repaint). With the same pair list in the same order, each case starts from the same noise in every folder.
+- Results go to `<output folder>/vitonhd-512/unpaired/<case_id>.jpg`. A rerun into the same output folder overwrites them.
+- The log goes to `~/catvton-folders-<job id>.log`. Its last line starts with `DONE` and counts the images per folder, for example `DONE: dev_baseline 40/40, dev_method_b 40/40 images`.
+- The job asks for one hour on one V100. For many more cases, add `--time=HH:MM:SS` right after `sbatch`.
+
+### Side-by-side sheets: `ab_sheet.py`
+
+Makes one JPEG per 10 cases in `<group>/catvton_output/ab_sheets`. Each row is one case: the person, the target garment, the default mask over the person (magenta), the baseline result, the Method B mask and the Method B result. It needs only numpy and Pillow, but Explorer's login node stopped it (`Killed`), so run it as a short job:
+
+    G=/courses/CS6180.202710/shared/final_proj/group3
+    sbatch -p short -c 2 --mem=4G --time=00:20:00 --account=cs6180.202710 -J ab-sheets -o /home/%u/ab-sheets-%j.log \
+      --wrap "unset PYTHONPATH PYTHONHOME; export PYTHONNOUSERSITE=1; $G/catvton/env/bin/python $G/catvton/ab_sheet.py --group $G && chmod -R a+rX $G/catvton_output/ab_sheets"
+
+The log's last line starts with `SHEETS OK`. It says in how many cases the two masks differ and how much of the default mask's area the Method B mask covers on average.
+
+### Human parsing: `schp_parse.py`
+
+Writes SCHP parsing maps (LIP labels, same size as the input) for a folder of images, for example CatVTON outputs, with the SCHP code bundled in CatVTON. It replaces SCHP's compiled `inplace_abn` layer with plain PyTorch, so it needs no CUDA compiler and also runs on CPU nodes. Usage and the label list are in the script's docstring.
 
 ### Own install
 
