@@ -79,7 +79,13 @@ def add_lora(unet, rank, alpha):
 
 # ---------------------------------------------------------------- data
 class PairedSet(Dataset):
-    """VITON-HD training pairs: each person with the garment they wear, and the dataset's agnostic mask."""
+    """VITON-HD training pairs: each person with the garment they wear, and the dataset's agnostic mask.
+
+    Training always uses the person's own garment (cloth/<person file>). The pair file's second column is
+    an unpaired target; it is used only for the before/after sanity samples (raw()), which test transfer.
+    Training on the unpaired target would ask the model to rebuild the person's original garment while
+    showing it a different one, which teaches it to ignore the garment (seen in the first 50-step run).
+    """
 
     def __init__(self, root, split, pairs_file, mask_dir, split_csv, max_pairs, height, width):
         root = Path(root)
@@ -93,7 +99,8 @@ class PairedSet(Dataset):
         for person, cloth in pairs:
             stem = Path(person).stem
             mask = (Path(mask_dir) if mask_dir else root / split / "agnostic-mask") / f"{stem}_mask.png"
-            paths = (root / split / "image" / person, root / split / "cloth" / cloth, mask)
+            paths = (root / split / "image" / person, root / split / "cloth" / person, mask,
+                     root / split / "cloth" / cloth)
             if all(p.is_file() for p in paths):
                 items.append(paths)
             else:
@@ -108,12 +115,14 @@ class PairedSet(Dataset):
     def __len__(self):
         return len(self.items)
 
-    def raw(self, i):
-        person, cloth, mask = self.items[i]
+    def raw(self, i, unpaired=True):
+        """Person, garment, mask as PIL images. unpaired=True gives the pair file's target (for sanity samples)."""
+        person, own, mask, target = self.items[i]
+        cloth = target if unpaired else own
         return Image.open(person).convert("RGB"), Image.open(cloth).convert("RGB"), Image.open(mask).convert("L")
 
     def __getitem__(self, i):
-        person, cloth, mask = self.raw(i)
+        person, cloth, mask = self.raw(i, unpaired=False)
         person = resize_and_crop(person, self.size)
         mask = resize_and_crop(mask, self.size)
         cloth = resize_and_padding(cloth, self.size)

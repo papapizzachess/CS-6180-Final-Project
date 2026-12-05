@@ -111,8 +111,8 @@ python3 catvton/train_spike.py --data-root <ROOT> --steps 50 --out-dir <out>
 | `dataset/compare_ratio_labels.py` | Compares sleeve ratios with the hand labels and reports agreement by flag group |
 | `masks/sleeve_ratio.py` | Computes a sleeve-to-arm ratio per person from the parse map and keypoints, with flags |
 | `masks/agnostic_mask.py` | Re-implements VITON-HD's agnostic mask and measures its IoU against the dataset's masks |
-| `masks/method_b.py` | Method B v0: starts from the dataset mask and removes pixels |
-| `masks/view_masks.py` | Overlays masks on person images in a contact sheet |
+| `masks/method_b.py` | Method B v0: starts from the dataset mask and removes pixels (`--protect-hands` for the hand-protection ablation) |
+| `masks/view_masks.py` | Overlays masks on person images in a contact sheet. With `--by-case`, `--mask-dir` and `--compare-mask-dir` are read per case (`<case_id>_mask.png`); `--category` shows one category only |
 | `catvton/make_catvton_inputs.py` | Builds the folder that CatVTON's `inference.py` reads |
 | `catvton/train_spike.py` | Feasibility test for fine-tuning CatVTON (LoRA or self-attention); reports memory, time per step, loss and before/after samples |
 | `evaluation/evaluate.py` | Scores one method's outputs per case (SSIM, LPIPS, preservation error, mask area) |
@@ -123,6 +123,7 @@ python3 catvton/train_spike.py --data-root <ROOT> --steps 50 --out-dir <out>
 - **Sleeve classes:** short is a sleeve-to-arm ratio of 0.5 or less (including sleeveless). Long is above 0.5 (including 3/4). Hand labels use sleeveless, short, medium and long.
 - **Default mask:** the `agnostic-mask` files shipped with VITON-HD, not an AutoMasker output. Method B only removes pixels from it.
 - **Method B v0 parameters:** target sleeve end 0.40 for short and 1.0 (the wrist) for long, arm-band half-width 0.14 of arm length, margin 15 pixels. These are starting values, to be tuned on the dev split only.
+- **Hand protection (optional, off by default):** `method_b.py --protect-hands` also removes hand pixels beyond the wrist from the mask (`--hand-gap`, default 0.05 of arm length, is kept past the wrist for the cuff). Garment pixels are never removed. It only changes masks whose arm band reaches the wrist (long targets or long sources). It is an ablation and has not been run on the dev cases yet.
 - **Fallback:** if one arm's keypoints are unusable, that side keeps the default mask. If both arms or the shoulder or hip points are unusable, the whole pair uses the default mask. Fallbacks are logged in `method_b_log.csv`.
 - **Case IDs:** cases are named `dev_unpaired_0001` and so on. Method B masks are per case (`<case_id>_mask.png`), because they depend on the target garment.
 
