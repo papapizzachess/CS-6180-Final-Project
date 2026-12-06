@@ -11,16 +11,24 @@ Done:
 - Sleeve-ratio script, checked against the hand labels
 - Method B v0 masks for the 40 dev cases
 - CatVTON input folders for the dev cases (baseline and Method B)
-- CatVTON outputs for the 40 dev cases, baseline and Method B, with frozen weights (40/40 each; see step 6)
-- Evaluation of those outputs (preservation error, mask area, automatic sleeve length): `experiments/dev_v0/README.md`
+- CatVTON outputs for the 40 dev cases, baseline and Method B, with frozen weights (40/40 each)
+- Automatic evaluation pipeline: SSIM, LPIPS, preservation error, mask area and matched-case aggregation
+- Preservation evaluation on all 40 unpaired development cases for baseline and Method B, with zero failures
+- SCHP parsing and automatic sleeve-length evaluation on all 80 generated development images
+- Category-level evaluation and continuous sleeve-ratio comparisons
+- Preliminary development results recorded in [experiments/dev_v0/](experiments/dev_v0/README.md)
 
 Written, not yet run on real outputs:
-- Evaluation pipeline (`evaluation/`): SSIM and LPIPS on paired cases, preservation error and mask area on all cases, and a matched-case comparison against the baseline
 - Training feasibility test (`catvton/train_spike.py`)
 
 Not done yet:
-- Sleeve-length metric on generated images
-- Method A, equal-area control, and the LoRA stage
+- Blinded human validation of the automatic sleeve-length metric
+- Method A and equal-area control
+- Evaluation of additional Method B ablations, including hand protection
+- Held-out paired and unpaired test evaluation
+- Blinded human quality evaluation
+- Statistical analysis and confidence intervals
+- LoRA stage
 
 ## Repository layout
 
@@ -29,7 +37,7 @@ Not done yet:
 | `dataset/` | `prepare_dataset.py`, `annotate_garments.py`, `create_splits.py`, `compare_ratio_labels.py` |
 | `masks/` | `sleeve_ratio.py`, `agnostic_mask.py`, `method_b.py`, `view_masks.py` |
 | `catvton/` | `make_catvton_inputs.py`, `train_spike.py`, the CatVTON code snapshot (`upstream/`), the Explorer scripts (`explorer/`: run scripts, `ab_sheet.py`, `schp_parse.py`), and its own `README.md` |
-| `evaluation/` | `evaluate.py`, `aggregate_results.py`, `metrics/reconstruction.py` (SSIM, LPIPS), `metrics/preservation.py` (preservation error, mask area) |
+| `evaluation/` | `evaluate.py`, `aggregate_results.py`, `evaluate_sleeves.py`, `visualize_preservation.py`, `metrics/reconstruction.py` (SSIM, LPIPS), `metrics/preservation.py` (preservation error, mask area) |
 | `tests/` | `test_metrics.py` (unit tests for the metrics on synthetic images) |
 | `annotations/` | `dataset_inventory.csv` (13,679 VITON-HD samples), `garment_annotations.csv` (230 hand labels) |
 | `splits/` | `dev_unpaired.csv` (40 cases), `dev_paired.csv` (10), `test_unpaired.csv` (200), `test_paired.csv` (100) |
@@ -106,6 +114,58 @@ python3 -m evaluation.aggregate_results --split-csv splits/dev_unpaired.csv \
 
 On Explorer, the Method B masks of the dev run are in `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_method_b/test/agnostic-mask`, so `--mask-dir` can point there. The dev results are in `experiments/dev_v0/README.md`.
 
+**8. Automatic sleeve-length evaluation** (Ben)
+
+First, generate SCHP LIP parsing maps from the CatVTON outputs
+using `catvton/explorer/schp_parse.py` in the shared CatVTON
+environment. See `catvton/README.md` for environment setup.
+
+Then activate the evaluation environment and run:
+
+```bash
+python3 -m evaluation.evaluate_sleeves --split-csv splits/dev_unpaired.csv \
+  --dataset-root <ROOT> --parse-dir <baseline_parses> \
+  --method baseline --output-csv results/dev_baseline_sleeves.csv
+
+python3 -m evaluation.evaluate_sleeves --split-csv splits/dev_unpaired.csv \
+  --dataset-root <ROOT> --parse-dir <method_b_parses> \
+  --method method_b --output-csv results/dev_method_b_sleeves.csv
+```
+
+The evaluator estimates sleeve length from SCHP parsing maps
+and source OpenPose keypoints, scaled to the generated image
+resolution.
+
+It reports:
+- Sleeve accuracy: correct classifications among measurable cases.
+- Measurement coverage: measurable cases divided by all cases.
+- Verified correct rate: automatically correct cases divided by all cases.
+
+Automatic classifications require human validation because
+segmentation errors, missing keypoints and limited arm visibility
+can produce incorrect or unmeasurable results.
+
+**9. Preliminary development results**
+
+| Metric | Baseline | Method B v0 |
+| --- | ---: | ---: |
+| Preservation MAE | 0.019432 | 0.017944 |
+| Mask area ratio | 31.91% | 28.85% |
+| Automatic sleeve accuracy | 94.74% | 94.74% |
+| Sleeve measurement coverage | 95.00% | 95.00% |
+| Verified correct rate | 90.00% | 90.00% |
+
+Method B reduces mean preservation MAE by 7.66% and mean
+mask area by 9.61% relative to the baseline. It achieves lower
+preservation error in 31 of 40 cases, with no observed reduction
+in automatic sleeve accuracy.
+
+These are preliminary development-set results, not evidence
+of statistical equivalence or held-out test performance.
+
+See [experiments/dev_v0/README.md](experiments/dev_v0/README.md)
+for detailed results, category-level comparisons and failure analysis.
+
 **Training feasibility test** (GPU node, CatVTON environment)
 ```bash
 python3 catvton/train_spike.py --data-root <ROOT> --steps 2 --sanity-n 1 --sanity-steps 5   # smoke test
@@ -132,6 +192,8 @@ python3 catvton/train_spike.py --data-root <ROOT> --steps 50 --out-dir <out>
 | `catvton/explorer/schp_parse.py` | SCHP human parsing (LIP labels) for a folder of images, for example CatVTON outputs, without compiling SCHP's CUDA extension |
 | `evaluation/evaluate.py` | Scores one method's outputs per case (SSIM, LPIPS, preservation error, mask area) |
 | `evaluation/aggregate_results.py` | Combines per-method results on matched cases and compares each method with the baseline |
+| `evaluation/evaluate_sleeves.py` | Estimates generated sleeve length from SCHP parsing maps and source keypoints; reports accuracy and measurement coverage |
+| `evaluation/visualize_preservation.py` | Visualizes source-derived preservation regions used for evaluation |
 
 ## Conventions
 
