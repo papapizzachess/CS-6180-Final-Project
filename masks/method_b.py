@@ -25,7 +25,8 @@ the shoulder or hip points, are unusable, the whole pair uses the default mask (
 
 Masks are saved as <case_id>_mask.png (they depend on the target, so they are per case). Use them
 with make_catvton_inputs.py --mask-dir and view them with view_masks.py --by-case.
-All parameters below are starting values to tune on the dev split.
+Version 1 (frozen 2026-12-06 on the dev split, see experiments/dev_v1_sweep): margin 30 px, everything else as in
+version 0. Version 0 used --margin 15 and is reproduced with that flag.
 """
 import argparse
 import csv
@@ -39,7 +40,7 @@ import sleeve_ratio as sr
 T_SHORT = 0.40       # sleeve end (fraction of shoulder-to-wrist length) for a short target
 T_LONG = 1.00        # long target: to the wrist
 BAND = 0.14          # arm band half-width as a fraction of shoulder-to-wrist length
-MARGIN = 15          # pixels of dilation around the garment and arm band
+MARGIN = 30          # pixels of dilation around the garment and arm band (v1; v0 used 15)
 SOURCE_IDS = [5, 6, 7]   # upper clothes, dress, coat
 NECK_ID = 10
 HAND_GAP = 0.05      # --protect-hands: keep this fraction of shoulder-to-wrist length past the wrist

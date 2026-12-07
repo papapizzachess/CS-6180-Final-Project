@@ -11,15 +11,15 @@ Done:
 - Sleeve-ratio script, checked against the hand labels
 - Method B v0 masks for the 40 dev cases
 - CatVTON input folders for the dev cases (baseline and Method B)
-- CatVTON outputs for the 40 dev cases, baseline and Method B, with frozen weights (40/40 each)
+- CatVTON outputs for the 40 dev cases, baseline and Method B, with frozen weights (40/40 each; see step 6), scored in `experiments/dev_v0/` (results and caveats are in that folder's README)
+- Training feasibility test (`catvton/train_spike.py`): LoRA fine-tuning runs and is stable on one V100
 - Automatic evaluation pipeline: SSIM, LPIPS, preservation error, mask area and matched-case aggregation
 - Preservation evaluation on all 40 unpaired development cases for baseline and Method B, with zero failures
 - SCHP parsing and automatic sleeve-length evaluation on all 80 generated development images
 - Category-level evaluation and continuous sleeve-ratio comparisons
 - Preliminary development results recorded in [experiments/dev_v0/](experiments/dev_v0/README.md)
 
-Written, not yet run on real outputs:
-- Training feasibility test (`catvton/train_spike.py`)
+- Method B v1 chosen from a sweep of `--margin` and `--band` on the dev cases: margin 30 px, band 0.14 (results in `experiments/dev_v1_sweep/`)
 
 Not done yet:
 - Blinded human validation of the automatic sleeve-length metric
@@ -29,6 +29,7 @@ Not done yet:
 - Blinded human quality evaluation
 - Statistical analysis and confidence intervals
 - LoRA stage
+- A per-arm check in the evaluation (sleeve length and arm width per arm)
 
 ## Repository layout
 
@@ -38,10 +39,10 @@ Not done yet:
 | `masks/` | `sleeve_ratio.py`, `agnostic_mask.py`, `method_b.py`, `view_masks.py` |
 | `catvton/` | `make_catvton_inputs.py`, `train_spike.py`, the CatVTON code snapshot (`upstream/`), the Explorer scripts (`explorer/`: run scripts, `ab_sheet.py`, `schp_parse.py`), and its own `README.md` |
 | `evaluation/` | `evaluate.py`, `aggregate_results.py`, `evaluate_sleeves.py`, `visualize_preservation.py`, `metrics/reconstruction.py` (SSIM, LPIPS), `metrics/preservation.py` (preservation error, mask area) |
+| `experiments/` | One folder per scored run, with result CSVs and a README (`dev_v0/`: baseline vs Method B v0; `dev_v1_sweep/`: the Method B v1 parameter sweep, all on the dev cases) |
 | `tests/` | `test_metrics.py` (unit tests for the metrics on synthetic images) |
 | `annotations/` | `dataset_inventory.csv` (13,679 VITON-HD samples), `garment_annotations.csv` (230 hand labels) |
 | `splits/` | `dev_unpaired.csv` (40 cases), `dev_paired.csv` (10), `test_unpaired.csv` (200), `test_paired.csv` (100) |
-| `experiments/` | `dev_v0/`: evaluation of the dev outputs, baseline vs Method B v0 (README and CSVs) |
 
 `masks/method_b.py` imports `masks/sleeve_ratio.py`, so keep the two in the same folder. `evaluation/` is a Python package: run its scripts with `python3 -m evaluation.<name>` from the repo root, not by file path.
 
@@ -199,7 +200,7 @@ python3 catvton/train_spike.py --data-root <ROOT> --steps 50 --out-dir <out>
 
 - **Sleeve classes:** short is a sleeve-to-arm ratio of 0.5 or less (including sleeveless). Long is above 0.5 (including 3/4). Hand labels use sleeveless, short, medium and long.
 - **Default mask:** the `agnostic-mask` files shipped with VITON-HD, not an AutoMasker output. Method B only removes pixels from it.
-- **Method B v0 parameters:** target sleeve end 0.40 for short and 1.0 (the wrist) for long, arm-band half-width 0.14 of arm length, margin 15 pixels. These are starting values, to be tuned on the dev split only.
+- **Method B parameters (v1, frozen on the dev split):** target sleeve end 0.40 for short and 1.0 (the wrist) for long, arm-band half-width 0.14 of arm length, margin 30 pixels; these are the defaults of `method_b.py`. Version 0 used margin 15 (`--margin 15`). Do not change them before the test runs.
 - **Hand protection (optional, off by default):** `method_b.py --protect-hands` also removes hand pixels beyond the wrist from the mask (`--hand-gap`, default 0.05 of arm length, is kept past the wrist for the cuff). Garment pixels are never removed. On the 40 dev cases it removed hand pixels in 29, including 4 short-to-short cases, probably where the hand lies inside the torso zone or next to the garment. It is an ablation; its effect on CatVTON outputs is not yet tested.
 - **Fallback:** if one arm's keypoints are unusable, that side keeps the default mask. If both arms or the shoulder or hip points are unusable, the whole pair uses the default mask. Fallbacks are logged in `method_b_log.csv`.
 - **Case IDs:** cases are named `dev_unpaired_0001` and so on. Method B masks are per case (`<case_id>_mask.png`), because they depend on the target garment.
