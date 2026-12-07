@@ -2,7 +2,7 @@
 
 CS 6180 final project, Group 3: Ben Li, Xuelan Lin, Siting Wen.
 
-We study how the mask given to CatVTON affects sleeve-length transfer on VITON-HD. We compare the dataset's default mask, a uniformly dilated mask, and a target-garment-aware mask (Method B), first with frozen CatVTON weights and then with LoRA-adapted weights.
+We study how the mask given to CatVTON affects sleeve-length transfer on VITON-HD. We compare the dataset's default mask with a target-garment-aware mask (Method B), first with frozen CatVTON weights and then with LoRA-adapted weights.
 
 ## Status
 
@@ -23,12 +23,15 @@ Written, not yet run on real outputs:
 
 Not done yet:
 - Blinded human validation of the automatic sleeve-length metric
-- Method A and equal-area control
+- Equal-area control
 - Evaluation of additional Method B ablations, including hand protection
 - Held-out paired and unpaired test evaluation
 - Blinded human quality evaluation
 - Statistical analysis and confidence intervals
 - LoRA stage
+
+Dropped:
+- Method A (a uniformly dilated mask). Method B keeps its name.
 
 ## Repository layout
 
@@ -99,7 +102,7 @@ sbatch /courses/CS6180.202710/shared/final_proj/group3/catvton/run_catvton_folde
 ```
 Outputs land in `<output folder>/vitonhd-512/unpaired/`, named by case ID. The `--repaint` flag is off in the current runs; whether to turn it on is undecided. Details are in `catvton/README.md`.
 
-Dev runs done on 2026-12-04 (frozen weights): CatVTON read the input folders `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_baseline` and `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_method_b`, unzipped from `dev_baseline.zip` and `dev_method_b.zip` in `/courses/CS6180.202710/shared/final_proj/group3/catvton_input`. The masks it used are in each folder's `test/agnostic-mask/<case_id>_mask.png`: the VITON-HD default masks (renamed per case) in `dev_baseline`, and the Method B v0 masks, made before `--protect-hands` existed, in `dev_method_b`. The outputs are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_baseline/vitonhd-512/unpaired` and `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_method_b/vitonhd-512/unpaired` (40 JPEGs each, 384×512). Side-by-side sheets from `catvton/explorer/ab_sheet.py` are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/ab_sheets`, one per 10 cases; each row shows the person, the target garment, both masks and both results. The Method B masks differ from the default mask in all 40 cases and cover 91% of its area on average.
+Dev runs done on 2026-12-04 (frozen weights): CatVTON read the input folders `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_baseline` and `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_method_b`, unzipped from `dev_baseline.zip` and `dev_method_b.zip` in `/courses/CS6180.202710/shared/final_proj/group3/catvton_input`. The masks it used are in each folder's `test/agnostic-mask/<case_id>_mask.png`: the VITON-HD default masks (renamed per case) in `dev_baseline`, and the Method B v0 masks, made before `--protect-hands` existed, in `dev_method_b`. The outputs are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_baseline/vitonhd-512/unpaired` and `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_method_b/vitonhd-512/unpaired` (40 JPEGs each, 384×512). Side-by-side sheets from `catvton/explorer/ab_sheet.py` are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/ab_sheets`, one per 10 cases; each row shows the person, the target garment, both masks and both results. The Method B masks differ from the default mask in all 40 cases and cover 91% of its area on average (mean of the per-case ratios).
 
 **7. Evaluate** (one CSV per method, then one comparison)
 ```bash
