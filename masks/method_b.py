@@ -101,6 +101,10 @@ def method_b_mask(default, parse, kp, source_class, target_class, t_short=T_SHOR
     info = {"status": "ok", "src_left": "", "src_right": "", "end_left": "", "end_right": "",
             "hand_px_left": "", "hand_px_right": ""}
     default = default.astype(bool)
+    # Hand labels in the paired splits use sleeveless/short/medium/long; sleeveless counts as short
+    # (project class rule). Medium has no target end and falls back to the default mask.
+    source_class = "short" if source_class == "sleeveless" else source_class
+    target_class = "short" if target_class == "sleeveless" else target_class
     target_end = {"short": t_short, "long": t_long}.get(target_class)
     if target_end is None:
         info["status"] = "fallback_unsupported_target"
