@@ -43,41 +43,30 @@ import torch.nn.functional as F
 from PIL import Image, ImageDraw
 from torch.utils.data import DataLoader, Dataset
 
+from lora import add_lora, save_weights   # catvton/lora.py, shared with infer_lora.py
 from model.pipeline import CatVTONPipeline
 from utils import (compute_vae_encodings, prepare_image, prepare_mask_image,
                    resize_and_crop, resize_and_padding)
 
 
-# ---------------------------------------------------------------- LoRA (no peft dependency)
-class LoRALinear(torch.nn.Module):
-    """y = base(x) + up(down(x)) * alpha / rank. The up-projection starts at zero."""
-
-    def __init__(self, base, rank, alpha):
-        super().__init__()
-        self.base = base
-        self.scale = alpha / rank
-        self.lora_down = torch.nn.Linear(base.in_features, rank, bias=False)
-        self.lora_up = torch.nn.Linear(rank, base.out_features, bias=False)
-        torch.nn.init.kaiming_uniform_(self.lora_down.weight, a=5 ** 0.5)
-        torch.nn.init.zeros_(self.lora_up.weight)
-        self.to(base.weight.device, dtype=torch.float32)
-
-    def forward(self, x):
-        return self.base(x) + self.lora_up(self.lora_down(x)) * self.scale
-
-
-def add_lora(unet, rank, alpha):
-    """Wrap the q, k, v and output projections of every self-attention block (attn1)."""
-    blocks = [m for n, m in unet.named_modules() if n.endswith("attn1") and hasattr(m, "to_q")]
-    for attn in blocks:
-        attn.to_q = LoRALinear(attn.to_q, rank, alpha)
-        attn.to_k = LoRALinear(attn.to_k, rank, alpha)
-        attn.to_v = LoRALinear(attn.to_v, rank, alpha)
-        attn.to_out[0] = LoRALinear(attn.to_out[0], rank, alpha)
-    return len(blocks)
-
-
 # ---------------------------------------------------------------- data
+def exclusion_set(csv_paths):
+    """File stems (e.g. 12967_00) of every person and target garment in the given split CSVs.
+
+    A training pair is a person with their own garment, so excluding a stem drops both that person and that
+    garment. Used to keep the dev cases (people and target garments from the train split) out of training.
+    """
+    stems = set()
+    for path in csv_paths or ():
+        with open(path, newline="", encoding="utf-8-sig") as f:
+            for r in csv.DictReader(f):
+                for key in ("person_id", "target_id"):
+                    sid = r.get(key, "")
+                    if sid:
+                        stems.add(sid.split("_", 1)[1] if sid.startswith(("train_", "test_")) else sid)
+    return stems
+
+
 class PairedSet(Dataset):
     """VITON-HD training pairs: each person with the garment they wear, and the dataset's agnostic mask.
 
@@ -87,7 +76,7 @@ class PairedSet(Dataset):
     showing it a different one, which teaches it to ignore the garment (seen in the first 50-step run).
     """
 
-    def __init__(self, root, split, pairs_file, mask_dir, split_csv, max_pairs, height, width):
+    def __init__(self, root, split, pairs_file, mask_dir, split_csv, max_pairs, height, width, exclude_csvs=()):
         root = Path(root)
         pairs = [ln.split() for ln in Path(pairs_file or root / f"{split}_pairs.txt").read_text().splitlines()
                  if ln.strip()]
@@ -95,6 +84,11 @@ class PairedSet(Dataset):
             with open(split_csv, newline="", encoding="utf-8-sig") as f:
                 keep = {Path(r["person_image"]).name for r in csv.DictReader(f)}
             pairs = [p for p in pairs if p[0] in keep]
+        excluded = exclusion_set(exclude_csvs)
+        if excluded:
+            before = len(pairs)
+            pairs = [p for p in pairs if Path(p[0]).stem not in excluded]
+            print(f"Excluded {before - len(pairs)} training people listed in {', '.join(map(str, exclude_csvs))}")
         items, skipped = [], 0
         for person, cloth in pairs:
             stem = Path(person).stem
@@ -192,7 +186,10 @@ def parse_args():
     p.add_argument("--split", default="train")
     p.add_argument("--pairs-file", type=Path, help="default: <data-root>/<split>_pairs.txt")
     p.add_argument("--split-csv", type=Path, help="train only on the people listed in this split CSV")
-    p.add_argument("--mask-dir", type=Path, help="folder of <person_id>_mask.png; default: the dataset's agnostic masks")
+    p.add_argument("--mask-dir", type=Path, help="folder of <person file stem>_mask.png (e.g. 00000_00_mask.png); "
+                   "default: the dataset's agnostic masks")
+    p.add_argument("--exclude-csv", type=Path, nargs="+", default=[],
+                   help="split CSVs whose people and target garments are left out of training, e.g. splits/dev_unpaired.csv")
     p.add_argument("--max-pairs", type=int)
     p.add_argument("--mode", choices=["lora", "self_attn"], default="lora")
     p.add_argument("--rank", type=int, default=16)
@@ -231,7 +228,8 @@ def main():
                            weight_dtype=torch.float32, device="cuda", skip_safety_check=True)
     pipe.vae.requires_grad_(False)
     pipe.unet.requires_grad_(False)
-    ds = PairedSet(a.data_root, a.split, a.pairs_file, a.mask_dir, a.split_csv, a.max_pairs, a.height, a.width)
+    ds = PairedSet(a.data_root, a.split, a.pairs_file, a.mask_dir, a.split_csv, a.max_pairs, a.height, a.width,
+                   a.exclude_csv)
     loader = DataLoader(ds, batch_size=a.batch_size, shuffle=True, num_workers=a.num_workers)
     fixed = next(iter(loader))
 
@@ -296,9 +294,11 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
-    keep = "lora_" if a.mode == "lora" else "attn1"
-    torch.save({k: v.detach().cpu() for k, v in pipe.unet.state_dict().items() if keep in k},
-               out / f"{a.mode}_spike.pt")
+    save_weights(pipe.unet, a.mode, out / f"{a.mode}_spike.pt",
+                 {"rank": a.rank, "alpha": a.alpha or a.rank, "lr": lr, "steps": a.steps,
+                  "batch_size": a.batch_size, "grad_accum": a.grad_accum, "seed": a.seed,
+                  "mask_dir": str(a.mask_dir or "default agnostic masks"),
+                  "exclude_csv": [str(x) for x in a.exclude_csv], "training_pairs": len(ds)})
 
     diff = None
     if cases:
@@ -317,7 +317,7 @@ def main():
     if diff is not None:
         print(f"sanity samples: mean absolute pixel change after training {diff:.2f} (0 to 255 scale); "
               f"see {out / 'sanity.png'}")
-    print(f"files in {out}: loss_curve.csv, {a.mode}_spike.pt" + (", sanity.png" if cases else ""))
+    print(f"files in {out}: loss_curve.csv, {a.mode}_spike.pt, {a.mode}_spike.json" + (", sanity.png" if cases else ""))
 
 
 if __name__ == "__main__":

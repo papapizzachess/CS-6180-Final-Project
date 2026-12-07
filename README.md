@@ -179,6 +179,26 @@ python3 catvton/train_spike.py --data-root <ROOT> --steps 2 --sanity-n 1 --sanit
 python3 catvton/train_spike.py --data-root <ROOT> --steps 50 --out-dir <out>
 ```
 
+**Fine-tuning (LoRA)** (run from the repo root on Explorer; `G=/courses/CS6180.202710/shared/final_proj/group3`)
+
+Training pairs are each training person with their own garment. The dev people and their target garments are left out (`--exclude-csv splits/dev_unpaired.csv splits/dev_paired.csv`), since dev is used to judge the fine-tuned models.
+
+1. Masks for every training person (skip for the baseline fine-tune, which uses the dataset's masks). Ten CPU jobs; sleeve class per person from the sleeve-ratio rule, then `method_b.py` with any extra options:
+   ```bash
+   sbatch masks/train_masks.sbatch $G/train_masks/b_v1_hands --protect-hands
+   mkdir -p $G/train_masks/b_v1_hands/all && mv $G/train_masks/b_v1_hands/part*/*_mask.png $G/train_masks/b_v1_hands/all/
+   ```
+2. Train (one GPU job; 4000 steps, batch 4, LoRA rank 16, lr 1e-4 by default):
+   ```bash
+   sbatch catvton/explorer/train_lora.sbatch $G/lora/b_v1_hands $G/train_masks/b_v1_hands/all   # Method B + hands
+   sbatch catvton/explorer/train_lora.sbatch $G/lora/default default                            # baseline masks
+   ```
+3. Inference with the fine-tuned weights, same settings as `run_catvton_folders.sbatch`:
+   ```bash
+   sbatch catvton/explorer/run_lora_folders.sbatch $G/lora/b_v1_hands/lora_spike.pt <input folder> <output folder>
+   ```
+   With `none` instead of a weights file it runs CatVTON unchanged; this must reproduce `run_catvton_folders.sbatch` outputs pixel for pixel, which checks that the two scripts are comparable.
+
 ## Scripts
 
 | Script | What it does |
@@ -192,7 +212,13 @@ python3 catvton/train_spike.py --data-root <ROOT> --steps 50 --out-dir <out>
 | `masks/method_b.py` | Method B (v1 defaults): starts from the dataset mask and removes pixels (`--protect-hands` for the hand-protection variant) |
 | `masks/view_masks.py` | Overlays masks on person images in a contact sheet. With `--by-case`, `--mask-dir` and `--compare-mask-dir` are read per case (`<case_id>_mask.png`); `--category` shows one category only |
 | `catvton/make_catvton_inputs.py` | Builds the folder that CatVTON's `inference.py` reads |
-| `catvton/train_spike.py` | Feasibility test for fine-tuning CatVTON (LoRA or self-attention); reports memory, time per step, loss and before/after samples |
+| `catvton/train_spike.py` | Fine-tunes CatVTON (LoRA or self-attention) on training people with their own garments; `--mask-dir` for other masks, `--exclude-csv` to leave split people out; reports memory, time per step, loss and before/after samples, saves `<mode>_spike.pt` + `.json` |
+| `catvton/lora.py` | The LoRA layers, shared by training and inference; saves and loads the weights |
+| `catvton/infer_lora.py` | Runs CatVTON's own `inference.py` with fine-tuned weights loaded (`--lora`); without `--lora` it is unchanged |
+| `catvton/explorer/train_lora.sbatch` | GPU job for a LoRA fine-tune (dev people excluded) |
+| `catvton/explorer/run_lora_folders.sbatch` | Like `run_catvton_folders.sbatch`, with fine-tuned weights |
+| `masks/make_train_cases.py` | Case list of training people (own garment, sleeve class from the sleeve-ratio rule) for making training masks with `method_b.py` |
+| `masks/train_masks.sbatch` | Ten parallel CPU jobs that make Method B masks for every training person |
 | `catvton/explorer/run_catvton.sbatch` | Runs the group's CatVTON on the first N VITON-HD test pairs (paired setting), as a quick check |
 | `catvton/explorer/run_catvton_folders.sbatch` | Runs the group's CatVTON on one or more input folders in one job (unpaired, same settings for every folder) |
 | `catvton/explorer/ab_sheet.py` | Side-by-side sheets of the baseline and Method B runs: person, target garment, both masks and both results |
