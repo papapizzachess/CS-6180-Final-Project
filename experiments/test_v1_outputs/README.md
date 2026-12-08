@@ -10,8 +10,12 @@ CatVTON results for the test split, committed as a record of the main experiment
 | `test_unpaired_b_v1_hands/` | Method B v1 + hand protection | 200 | `experiments/test_v1_inputs/test_unpaired_b_v1_hands/` |
 | `test_paired_b_v1/` | Method B v1 | 100 | `experiments/test_v1_inputs/test_paired_b_v1/` |
 | `test_paired_b_v1_hands/` | Method B v1 + hand protection | 100 | `experiments/test_v1_inputs/test_paired_b_v1_hands/` |
+| `test_unpaired_baseline/` | Baseline (default mask) | 200 | the dataset's own masks |
+| `test_unpaired_eq_v1/` | Equal-area control (A-eq) | 200 | `experiments/test_v1_inputs/test_unpaired_eq_v1/` |
+| `test_paired_baseline/` | Baseline (default mask) | 100 | the dataset's own masks |
+| `test_paired_eq_v1/` | Equal-area control (A-eq) | 100 | `experiments/test_v1_inputs/test_paired_eq_v1/` |
 
-Baseline and A-eq outputs will be added here as separate folders.
+The baseline and equal-area outputs come from a separate job with the same settings; on Explorer they are in `group3/catvton_output/test_v1_compare/{unpaired,paired}_{baseline,eq_v1}/vitonhd-512/unpaired/` (the Explorer path in the list below is for the Method B folders).
 
 - Files: `<case_id>.jpg`, 384×512, one per case of `splits/test_unpaired.csv` or `splits/test_paired.csv` (checked: names match the split exactly).
 - Settings: frozen CatVTON (`zhengchong/CatVTON`, vitonhd-16k-512), base model `booksforcharlie/stable-diffusion-inpainting`, fp16, batch size 4, seed 555, 50 steps, guidance 2.5, repaint off; run with `catvton/explorer/run_catvton_folders.sbatch` (one fresh `inference.py` per folder, so every method gets the same noise per case).
