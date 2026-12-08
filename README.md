@@ -19,13 +19,16 @@ Done:
 - Category-level evaluation and continuous sleeve-ratio comparisons
 - Preliminary development results recorded in [experiments/dev_v0/](experiments/dev_v0/README.md)
 - Method B v1 chosen from a sweep of `--margin` and `--band` on the dev cases: margin 30 px, band 0.14 (results in `experiments/dev_v1_sweep/`)
-- Dev check of Method B v1 with `--protect-hands` (CatVTON outputs in `group3/catvton_output/dev_b_v1_hands`): no clipped cuffs or seams at the wrist; checked visually, not scored
+- Dev check of Method B v1 with `--protect-hands` (CatVTON outputs in `group3/catvton_output/dev_b_v1_hands`): no clipped cuffs or seams at the wrist; preservation error -4.4% vs the baseline, the best on dev (`experiments/dev_v1_hands/`)
 - Test input folders for Method B v1 and Method B v1 + hand protection, unpaired (200) and paired (100): `group3/catvton_input/{test_unpaired,test_paired}_{b_v1,b_v1_hands}`
+- LoRA fine-tuning pipeline (training masks for all training people, dev people excluded, LoRA inference that reuses CatVTON's `inference.py`); see "Fine-tuning (LoRA)" below
+- LoRA fine-tune on Method B v1 + hands masks, checked on dev: worse than the frozen model (preservation +6% vs frozen Method B v1 + hands, and one long-to-short case with long sleeves), so not used for the test split (`experiments/dev_lora_b_v1_hands/`)
 
 Methods in the test run: baseline (default mask), Method B v1, Method B v1 + `--protect-hands`, and A-eq (the default mask eroded uniformly to Method B v1's area, per case). Method A (uniform dilation) was dropped.
 
 In progress:
 - A-eq: mask script, dev check, and its test input folders, plus the baseline test input folders
+- LoRA fine-tune on the default masks (baseline), as the control for the effect of fine-tuning itself
 - CatVTON runs on the test split for all four methods
 
 Not done yet:
@@ -34,7 +37,7 @@ Not done yet:
 - Held-out paired and unpaired test evaluation
 - Blinded human quality evaluation
 - Statistical analysis and confidence intervals
-- LoRA stage
+- A second Method B fine-tune with a random target sleeve class per training person, if the baseline fine-tune points to the training masks as the problem
 - A per-arm check in the evaluation (sleeve length and arm width per arm)
 
 ## Repository layout
@@ -45,7 +48,7 @@ Not done yet:
 | `masks/` | `sleeve_ratio.py`, `agnostic_mask.py`, `method_b.py`, `view_masks.py` |
 | `catvton/` | `make_catvton_inputs.py`, `train_spike.py`, the CatVTON code snapshot (`upstream/`), the Explorer scripts (`explorer/`: run scripts, `ab_sheet.py`, `schp_parse.py`), and its own `README.md` |
 | `evaluation/` | `evaluate.py`, `aggregate_results.py`, `evaluate_sleeves.py`, `visualize_preservation.py`, `metrics/reconstruction.py` (SSIM, LPIPS), `metrics/preservation.py` (preservation error, mask area) |
-| `experiments/` | One folder per scored run, with result CSVs and a README (`dev_v0/`: baseline vs Method B v0; `dev_v1_sweep/`: the Method B v1 parameter sweep; `dev_v1_hands/`: the hand-protection dev check; `test_v1_inputs/`: the final Method B test masks and their logs; `test_v1_outputs/`: the CatVTON test outputs) |
+| `experiments/` | One folder per scored run, with result CSVs and a README (`dev_v0/`: baseline vs Method B v0; `dev_v1_sweep/`: the Method B v1 parameter sweep; `dev_v1_hands/`: the hand-protection dev check; `test_v1_inputs/`: the final Method B test masks and their logs; `test_v1_outputs/`: the CatVTON test outputs; `dev_lora_b_v1_hands/`: the LoRA fine-tune on Method B v1 + hands masks) |
 | `tests/` | `test_metrics.py` (unit tests for the metrics on synthetic images) |
 | `annotations/` | `dataset_inventory.csv` (13,679 VITON-HD samples), `garment_annotations.csv` (230 hand labels) |
 | `splits/` | `dev_unpaired.csv` (40 cases), `dev_paired.csv` (10), `test_unpaired.csv` (200), `test_paired.csv` (100) |
@@ -197,7 +200,9 @@ Training pairs are each training person with their own garment. The dev people a
    ```bash
    sbatch catvton/explorer/run_lora_folders.sbatch $G/lora/b_v1_hands/lora_spike.pt <input folder> <output folder>
    ```
-   With `none` instead of a weights file it runs CatVTON unchanged; this must reproduce `run_catvton_folders.sbatch` outputs pixel for pixel, which checks that the two scripts are comparable.
+   With `none` instead of a weights file it runs CatVTON unchanged. On the cluster this is not byte-identical to `run_catvton_folders.sbatch` (GPU rounding over 50 steps, median 0.27/255 per image), but the scores are the same to 5 decimals, so the two are comparable.
+
+Results so far: `experiments/dev_lora_b_v1_hands/` (fine-tune on Method B v1 + hands masks; worse than the frozen model on dev).
 
 ## Scripts
 
