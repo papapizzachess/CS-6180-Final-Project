@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Per-arm Sleeve Validation</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #f4f4f4;
+    color: #222;
+}
+img {
+    height: 460px;
+    max-width: 95%;
+    object-fit: contain;
+}
+button, select {
+    padding: 10px 16px;
+    margin: 5px;
+    font-size: 16px;
+}
+textarea {
+    width: 400px;
+    max-width: 90%;
+}
+.panel {
+    display: inline-block;
+    padding: 8px;
+}
+</style>
+</head>
+<body>
+
+<h2>Per-arm Sleeve Classification</h2>
+
+<p>Use the person's anatomical left and right.</p>
+<p>Short: half the arm or less. Long: more than half.</p>
+<p>Unclear: insufficient visible information.</p>
+
+<p id="progress"></p>
+
+<img id="person" alt="Generated image">
+<p id="imageid"></p>
+
+<div class="panel">
+<label for="left">Left sleeve</label>
+<select id="left">
+<option value="">Select label</option>
+<option value="short">Short</option>
+<option value="long">Long</option>
+<option value="unclear">Unclear</option>
+</select>
+</div>
+
+<div class="panel">
+<label for="right">Right sleeve</label>
+<select id="right">
+<option value="">Select label</option>
+<option value="short">Short</option>
+<option value="long">Long</option>
+<option value="unclear">Unclear</option>
+</select>
+</div>
+
+<div>
+<textarea id="notes" placeholder="Optional notes"></textarea>
+</div>
+
+<div>
+<button onclick="previous()">Previous</button>
+<button onclick="saveNext()">Save and next</button>
+<button onclick="download()">Export CSV</button>
+</div>
+
+<p id="message"></p>
+
+<script>
+const total = 120;
+const storageKey = "catvton-per-arm-dev-v1";
+let index = 1;
+let ratings = {};
+
+try {
+    ratings = JSON.parse(
+        localStorage.getItem(storageKey) || "{}"
+    );
+} catch (e) {
+    ratings = {};
+}
+
+function imageId(i) {
+    return "image_" + String(i).padStart(3, "0");
+}
+
+function show() {
+    const id = imageId(index);
+    const r = ratings[id] || {
+        left: "", right: "", notes: ""
+    };
+
+    document.getElementById("person").src =
+        "images/" + id + ".png";
+
+    document.getElementById("imageid").textContent = id;
+
+    document.getElementById("left").value = r.left;
+    document.getElementById("right").value = r.right;
+    document.getElementById("notes").value = r.notes;
+
+    document.getElementById("progress").textContent =
+        index + " / " + total +
+        " | Completed: " + Object.keys(ratings).length;
+
+    document.getElementById("message").textContent = "";
+}
+
+function saveCurrent() {
+    const left = document.getElementById("left").value;
+    const right = document.getElementById("right").value;
+
+    if (!left || !right) {
+        alert("Please label both arms, using Unclear if needed.");
+        return false;
+    }
+
+    ratings[imageId(index)] = {
+        left: left,
+        right: right,
+        notes: document.getElementById("notes").value
+    };
+
+    try {
+        localStorage.setItem(
+            storageKey, JSON.stringify(ratings)
+        );
+    } catch (e) {
+        // Export CSV regularly if browser storage is unavailable.
+    }
+
+    return true;
+}
+
+function saveNext() {
+    if (!saveCurrent()) return;
+    if (index < total) index++;
+    show();
+
+    if (Object.keys(ratings).length === total) {
+        document.getElementById("message").textContent =
+            "All images labeled. Export your CSV.";
+    }
+}
+
+function previous() {
+    if (index > 1) index--;
+    show();
+}
+
+function quote(s) {
+    return '"' + String(s).replaceAll('"', '""') + '"';
+}
+
+function download() {
+    const rows = [
+        "anonymous_id,human_left,human_right,notes"
+    ];
+
+    for (let i = 1; i <= total; i++) {
+        const id = imageId(i);
+        const r = ratings[id] || {
+            left: "", right: "", notes: ""
+        };
+
+        rows.push([
+            id, r.left, r.right, quote(r.notes)
+        ].join(","));
+    }
+
+    const blob = new Blob(
+        [rows.join("\n")], {type: "text/csv"}
+    );
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "human_per_arm_ratings.csv";
+    a.click();
+
+    URL.revokeObjectURL(url);
+}
+
+show();
+</script>
+</body>
+</html>

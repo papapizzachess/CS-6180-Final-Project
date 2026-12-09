@@ -7,6 +7,7 @@ We study how the mask given to CatVTON affects sleeve-length transfer on VITON-H
 ## Status
 
 Done:
+- Blinded human validation of the automatic per-arm sleeve metric: 95.31% human-automatic agreement (kappa 0.9057), 100% human-human agreement on 56 jointly classifiable arms; see `experiments/dev_human_validation/`
 - Dataset inventory, hand labels (230 images), and dev/test splits
 - Sleeve-ratio script, checked against the hand labels
 - Method B v0 masks for the 40 dev cases
@@ -32,7 +33,6 @@ In progress:
 - LoRA fine-tune on the default masks (baseline), as the control for the effect of fine-tuning itself
 
 Not done yet:
-- Blinded human validation of the automatic sleeve-length metric
 - A written analysis plan for the test split (main comparison, sleeve scoring rule), agreed before the test outputs are scored
 - Held-out paired and unpaired test evaluation
 - Blinded human quality evaluation

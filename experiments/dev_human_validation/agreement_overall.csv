@@ -1,0 +1,5 @@
+comparison,total_arms,a_classifiable,b_classifiable,a_coverage,b_coverage,jointly_classifiable,joint_coverage,agree,disagree,agreement,cohen_kappa,a_only_classifiable,b_only_classifiable,neither_classifiable
+human1_vs_automatic,240,216,196,0.9,0.8166666666666667,192,0.8,183,9,0.953125,0.9057180270624181,24,4,20
+human2_vs_automatic,60,59,51,0.9833333333333333,0.85,50,0.8333333333333334,49,1,0.98,0.9596122778675282,9,1,0
+human1_vs_human2,60,57,59,0.95,0.9833333333333333,56,0.9333333333333333,56,0,1.0,1.0,1,3,0
+human1_vs_automatic_overlap,60,57,51,0.95,0.85,51,0.85,50,1,0.9803921568627451,0.9602494154325798,6,0,3

@@ -1,0 +1,13 @@
+comparison,method,total_arms,a_classifiable,b_classifiable,a_coverage,b_coverage,jointly_classifiable,joint_coverage,agree,disagree,agreement,cohen_kappa,a_only_classifiable,b_only_classifiable,neither_classifiable
+human1_vs_automatic,b_m30_b014,80,71,65,0.8875,0.8125,64,0.8,61,3,0.953125,0.9058823529411765,7,1,8
+human1_vs_automatic,baseline,80,73,66,0.9125,0.825,65,0.8125,62,3,0.9538461538461539,0.9070986183897095,8,1,6
+human1_vs_automatic,dev_b_v1_hands,80,72,65,0.9,0.8125,63,0.7875,60,3,0.9523809523809523,0.9041095890410957,9,2,6
+human2_vs_automatic,b_m30_b014,20,20,15,1.0,0.75,15,0.75,15,0,1.0,1.0,5,0,0
+human2_vs_automatic,baseline,20,19,19,0.95,0.95,18,0.9,17,1,0.9444444444444444,0.8888888888888888,1,1,0
+human2_vs_automatic,dev_b_v1_hands,20,20,17,1.0,0.85,17,0.85,17,0,1.0,1.0,3,0,0
+human1_vs_human2,b_m30_b014,20,19,20,0.95,1.0,19,0.95,19,0,1.0,1.0,0,1,0
+human1_vs_human2,baseline,20,19,19,0.95,0.95,18,0.9,18,0,1.0,1.0,1,1,0
+human1_vs_human2,dev_b_v1_hands,20,19,20,0.95,1.0,19,0.95,19,0,1.0,1.0,0,1,0
+human1_vs_automatic_overlap,b_m30_b014,20,19,15,0.95,0.75,15,0.75,15,0,1.0,1.0,4,0,1
+human1_vs_automatic_overlap,baseline,20,19,19,0.95,0.95,19,0.95,18,1,0.9473684210526315,0.8950276243093921,0,0,1
+human1_vs_automatic_overlap,dev_b_v1_hands,20,19,17,0.95,0.85,17,0.85,17,0,1.0,1.0,2,0,1
