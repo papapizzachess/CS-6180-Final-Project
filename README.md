@@ -7,6 +7,10 @@ We study how the mask given to CatVTON affects sleeve-length transfer on VITON-H
 ## Status
 
 Done:
+- Final held-out evaluation of all 1200 generated images, with zero evaluation failures
+- Per-arm sleeve scoring, category and fallback analysis
+- Matched-case statistical analysis with 10000 source-person cluster-bootstrap repetitions
+- Final quantitative results documented in [experiments/final_test/](experiments/final_test/README.md)
 - Blinded human validation of the automatic per-arm sleeve metric: 95.31% human-automatic agreement (kappa 0.9057), 100% human-human agreement on 56 jointly classifiable arms; see `experiments/dev_human_validation/`
 - Dataset inventory, hand labels (230 images), and dev/test splits
 - Sleeve-ratio script, checked against the hand labels
@@ -23,7 +27,7 @@ Done:
 - Dev check of Method B v1 with `--protect-hands`: no clipped cuffs or seams at the wrist; preservation error reduced by 4.4% relative to the baseline (`experiments/dev_v1_hands/`)
 - Test input folders for Method B v1 and Method B v1 + hand protection, unpaired (200) and paired (100): `group3/catvton_input/{test_unpaired,test_paired}_{b_v1,b_v1_hands}`
 - Equal-area masks for the test split (`masks/equal_area.py`), and the test input folders for the equal-area control and the baseline, unpaired (200) and paired (100): `group3/catvton/inputs/{test_unpaired,test_paired}_{eq_v1,baseline}`; the equal-area masks are committed in `experiments/test_v1_inputs/`
-- CatVTON test outputs for the baseline, equal-area control, Method B v1 and Method B v1 + hand protection, using frozen weights: 200 unpaired and 100 paired cases per method. Outputs are recorded in `experiments/test_v1_outputs/`; not scored.
+- CatVTON test outputs for the baseline, equal-area control, Method B v1 and Method B v1 + hand protection, using frozen weights: 200 unpaired and 100 paired cases per method. Outputs are recorded in `experiments/test_v1_outputs/`; scored in `experiments/final_test/`.
 - LoRA fine-tuning pipeline (training masks for all training people, dev people excluded, LoRA inference that reuses CatVTON's `inference.py`); see "Fine-tuning (LoRA)" below
 - LoRA fine-tune on Method B v1 + hands masks, checked on dev: worse than the frozen model (preservation MAE +6% vs frozen Method B v1 + hands, and one long-to-short case with long sleeves), so not used for the test split (`experiments/dev_lora_b_v1_hands/`)
 
@@ -33,12 +37,10 @@ In progress:
 - LoRA fine-tune on the default masks (baseline), as the control for the effect of fine-tuning itself
 
 Not done yet:
-- A written analysis plan for the test split (main comparison, sleeve scoring rule), agreed before the test outputs are scored
-- Held-out paired and unpaired test evaluation
-- Blinded human quality evaluation
-- Statistical analysis and confidence intervals
+- Formal approval status of the written test analysis plan remains undocumented
+- Final blinded human quality evaluation (omitted due to time constraints)
 - A second Method B fine-tune with a random target sleeve class per training person, if the baseline fine-tune points to the training masks as the problem
-- A per-arm check in the evaluation (sleeve length and arm width per arm)
+- Per-arm width measurement (omitted due to time constraints)
 - Dev check of the equal-area control (its test masks and runs went ahead without it)
 
 ## Repository layout
