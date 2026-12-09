@@ -48,7 +48,7 @@ Not done yet:
 | `dataset/` | `prepare_dataset.py`, `annotate_garments.py`, `create_splits.py`, `compare_ratio_labels.py` |
 | `masks/` | `sleeve_ratio.py`, `agnostic_mask.py`, `method_b.py`, `equal_area.py`, `view_masks.py` |
 | `catvton/` | `make_catvton_inputs.py`, `train_spike.py`, the CatVTON code snapshot (`upstream/`), the Explorer scripts (`explorer/`: run scripts, `ab_sheet.py`, `schp_parse.py`), and its own `README.md` |
-| `evaluation/` | `evaluate.py`, `aggregate_results.py`, `evaluate_sleeves.py`, `visualize_preservation.py`, `metrics/reconstruction.py` (SSIM, LPIPS), `metrics/preservation.py` (preservation error, mask area) |
+| `evaluation/` | `evaluate.py`, `aggregate_results.py`, `evaluate_sleeves.py`, `evaluate_per_arm.py`, `visualize_preservation.py`, `metrics/reconstruction.py` (SSIM, LPIPS), `metrics/preservation.py` (preservation error, mask area) |
 | `experiments/` | One folder per scored run, with result CSVs and a README (`dev_v0/`: baseline vs Method B v0; `dev_v1_sweep/`: the Method B v1 parameter sweep; `dev_v1_hands/`: the hand-protection dev check; `test_v1_inputs/`: the final Method B and equal-area test masks and their logs; `test_v1_outputs/`: the CatVTON test outputs; `dev_lora_b_v1_hands/`: the LoRA fine-tune on Method B v1 + hands masks) |
 | `tests/` | `test_metrics.py` (unit tests for the metrics on synthetic images) |
 | `annotations/` | `dataset_inventory.csv` (13,679 VITON-HD samples), `garment_annotations.csv` (230 hand labels) |
@@ -241,6 +241,7 @@ Results so far: `experiments/dev_lora_b_v1_hands/` (fine-tune on Method B v1 + h
 | `evaluation/evaluate.py` | Scores one method's outputs per case (SSIM, LPIPS, preservation error, mask area) |
 | `evaluation/aggregate_results.py` | Combines per-method results on matched cases and compares each method with the baseline |
 | `evaluation/evaluate_sleeves.py` | Estimates generated sleeve length from SCHP parsing maps and source keypoints; reports accuracy and measurement coverage |
+| `evaluation/evaluate_per_arm.py` | Scores every measurable arm independently and reports sleeve accuracy and coverage |
 | `evaluation/visualize_preservation.py` | Visualizes source-derived preservation regions used for evaluation |
 
 ## Conventions
