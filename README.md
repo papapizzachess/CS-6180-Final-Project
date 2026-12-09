@@ -2,7 +2,9 @@
 
 CS 6180 final project, Group 3: Ben Li, Xuelan Lin, Siting Wen.
 
-We study how the mask given to CatVTON affects sleeve-length transfer on VITON-HD. We compare the dataset's default mask, a uniformly dilated mask, and a target-garment-aware mask (Method B), first with frozen CatVTON weights and then with LoRA-adapted weights.
+We study how the mask given to CatVTON affects sleeve-length transfer on VITON-HD. We compare the dataset's default mask with a target-garment-aware mask (Method B), first with frozen CatVTON weights and then with LoRA-adapted weights. An equal-area control (A-eq) separates the effect of Method B's smaller mask from the effect of where it removes pixels.
+
+## Status
 
 ## Status
 
@@ -11,7 +13,7 @@ Done:
 - Sleeve-ratio script, checked against the hand labels
 - Method B v0 masks for the 40 dev cases
 - CatVTON input folders for the dev cases (baseline and Method B)
-- CatVTON outputs for the 40 dev cases, baseline and Method B, with frozen weights (40/40 each; see step 6), scored in `experiments/dev_v0/` (results and caveats are in that folder's README)
+- CatVTON outputs for the 40 dev cases, baseline and Method B, with frozen weights (40/40 each; see step 6), scored in `experiments/dev_v0/`
 - Training feasibility test (`catvton/train_spike.py`): LoRA fine-tuning runs and is stable on one V100
 - Automatic evaluation pipeline: SSIM, LPIPS, preservation error, mask area and matched-case aggregation
 - Preservation evaluation on all 40 unpaired development cases for baseline and Method B, with zero failures
@@ -19,17 +21,17 @@ Done:
 - Category-level evaluation and continuous sleeve-ratio comparisons
 - Preliminary development results recorded in [experiments/dev_v0/](experiments/dev_v0/README.md)
 - Method B v1 chosen from a sweep of `--margin` and `--band` on the dev cases: margin 30 px, band 0.14 (results in `experiments/dev_v1_sweep/`)
-- Dev check of Method B v1 with `--protect-hands` (CatVTON outputs in `group3/catvton_output/dev_b_v1_hands`): no clipped cuffs or seams at the wrist; preservation error -4.4% vs the baseline, the best on dev (`experiments/dev_v1_hands/`)
+- Dev check of Method B v1 with `--protect-hands`: no clipped cuffs or seams at the wrist; preservation error reduced by 4.4% relative to the baseline (`experiments/dev_v1_hands/`)
 - Test input folders for Method B v1 and Method B v1 + hand protection, unpaired (200) and paired (100): `group3/catvton_input/{test_unpaired,test_paired}_{b_v1,b_v1_hands}`
+- Equal-area masks for the test split (`masks/equal_area.py`), and the test input folders for the equal-area control and the baseline, unpaired (200) and paired (100): `group3/catvton/inputs/{test_unpaired,test_paired}_{eq_v1,baseline}`; the equal-area masks are committed in `experiments/test_v1_inputs/`
+- CatVTON test outputs for the baseline, equal-area control, Method B v1 and Method B v1 + hand protection, using frozen weights: 200 unpaired and 100 paired cases per method. Outputs are recorded in `experiments/test_v1_outputs/`; not scored.
 - LoRA fine-tuning pipeline (training masks for all training people, dev people excluded, LoRA inference that reuses CatVTON's `inference.py`); see "Fine-tuning (LoRA)" below
-- LoRA fine-tune on Method B v1 + hands masks, checked on dev: worse than the frozen model (preservation +6% vs frozen Method B v1 + hands, and one long-to-short case with long sleeves), so not used for the test split (`experiments/dev_lora_b_v1_hands/`)
+- LoRA fine-tune on Method B v1 + hands masks, checked on dev: worse than the frozen model (preservation MAE +6% vs frozen Method B v1 + hands, and one long-to-short case with long sleeves), so not used for the test split (`experiments/dev_lora_b_v1_hands/`)
 
 Methods in the test run: baseline (default mask), Method B v1, Method B v1 + `--protect-hands`, and A-eq (the default mask eroded uniformly to Method B v1's area, per case). Method A (uniform dilation) was dropped.
 
 In progress:
-- A-eq: mask script, dev check, and its test input folders, plus the baseline test input folders
 - LoRA fine-tune on the default masks (baseline), as the control for the effect of fine-tuning itself
-- CatVTON runs on the test split for all four methods
 
 Not done yet:
 - Blinded human validation of the automatic sleeve-length metric
@@ -39,16 +41,17 @@ Not done yet:
 - Statistical analysis and confidence intervals
 - A second Method B fine-tune with a random target sleeve class per training person, if the baseline fine-tune points to the training masks as the problem
 - A per-arm check in the evaluation (sleeve length and arm width per arm)
+- Dev check of the equal-area control (its test masks and runs went ahead without it)
 
 ## Repository layout
 
 | Folder | Contents |
 | --- | --- |
 | `dataset/` | `prepare_dataset.py`, `annotate_garments.py`, `create_splits.py`, `compare_ratio_labels.py` |
-| `masks/` | `sleeve_ratio.py`, `agnostic_mask.py`, `method_b.py`, `view_masks.py` |
+| `masks/` | `sleeve_ratio.py`, `agnostic_mask.py`, `method_b.py`, `equal_area.py`, `view_masks.py` |
 | `catvton/` | `make_catvton_inputs.py`, `train_spike.py`, the CatVTON code snapshot (`upstream/`), the Explorer scripts (`explorer/`: run scripts, `ab_sheet.py`, `schp_parse.py`), and its own `README.md` |
 | `evaluation/` | `evaluate.py`, `aggregate_results.py`, `evaluate_sleeves.py`, `visualize_preservation.py`, `metrics/reconstruction.py` (SSIM, LPIPS), `metrics/preservation.py` (preservation error, mask area) |
-| `experiments/` | One folder per scored run, with result CSVs and a README (`dev_v0/`: baseline vs Method B v0; `dev_v1_sweep/`: the Method B v1 parameter sweep; `dev_v1_hands/`: the hand-protection dev check; `test_v1_inputs/`: the final Method B test masks and their logs; `test_v1_outputs/`: the CatVTON test outputs; `dev_lora_b_v1_hands/`: the LoRA fine-tune on Method B v1 + hands masks) |
+| `experiments/` | One folder per scored run, with result CSVs and a README (`dev_v0/`: baseline vs Method B v0; `dev_v1_sweep/`: the Method B v1 parameter sweep; `dev_v1_hands/`: the hand-protection dev check; `test_v1_inputs/`: the final Method B and equal-area test masks and their logs; `test_v1_outputs/`: the CatVTON test outputs; `dev_lora_b_v1_hands/`: the LoRA fine-tune on Method B v1 + hands masks) |
 | `tests/` | `test_metrics.py` (unit tests for the metrics on synthetic images) |
 | `annotations/` | `dataset_inventory.csv` (13,679 VITON-HD samples), `garment_annotations.csv` (230 hand labels) |
 | `splits/` | `dev_unpaired.csv` (40 cases), `dev_paired.csv` (10), `test_unpaired.csv` (200), `test_paired.csv` (100) |
@@ -109,7 +112,15 @@ sbatch /courses/CS6180.202710/shared/final_proj/group3/catvton/run_catvton_folde
 ```
 Outputs land in `<output folder>/vitonhd-512/unpaired/`, named by case ID. The `--repaint` flag is off in the current runs; whether to turn it on is undecided. Details are in `catvton/README.md`.
 
-Dev runs done on 2026-12-04 (frozen weights): CatVTON read the input folders `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_baseline` and `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_method_b`, unzipped from `dev_baseline.zip` and `dev_method_b.zip` in `/courses/CS6180.202710/shared/final_proj/group3/catvton_input`. The masks it used are in each folder's `test/agnostic-mask/<case_id>_mask.png`: the VITON-HD default masks (renamed per case) in `dev_baseline`, and the Method B v0 masks, made before `--protect-hands` existed, in `dev_method_b`. The outputs are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_baseline/vitonhd-512/unpaired` and `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_method_b/vitonhd-512/unpaired` (40 JPEGs each, 384×512). Side-by-side sheets from `catvton/explorer/ab_sheet.py` are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/ab_sheets`, one per 10 cases; each row shows the person, the target garment, both masks and both results. The Method B masks differ from the default mask in all 40 cases and cover 91% of its area on average.
+Dev runs done on 2026-12-04 (frozen weights): CatVTON read the input folders `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_baseline` and `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_method_b`, unzipped from `dev_baseline.zip` and `dev_method_b.zip` in `/courses/CS6180.202710/shared/final_proj/group3/catvton_input`. The masks it used are in each folder's `test/agnostic-mask/<case_id>_mask.png`: the VITON-HD default masks (renamed per case) in `dev_baseline`, and the Method B v0 masks, made before `--protect-hands` existed, in `dev_method_b`. The outputs are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_baseline/vitonhd-512/unpaired` and `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/dev_method_b/vitonhd-512/unpaired` (40 JPEGs each, 384×512). Side-by-side sheets from `catvton/explorer/ab_sheet.py` are in `/courses/CS6180.202710/shared/final_proj/group3/catvton_output/ab_sheets`, one per 10 cases; each row shows the person, the target garment, both masks and both results. The Method B masks differ from the default mask in all 40 cases and cover 91% of its area on average (mean of the per-case ratios).
+
+Test runs done on 2026-12-07 (frozen weights): the baseline and the equal-area control on the test split. `masks/equal_area.py` builds both input folders from the Method B v1 input folders (CPU job, CatVTON environment, which has OpenCV):
+```bash
+G=/courses/CS6180.202710/shared/final_proj/group3
+python3 masks/equal_area.py --dataset-root $G/viton_hd --out-dir $G/catvton/equal_area --inputs-dir $G/catvton/inputs \
+  $G/catvton_input/test_unpaired_b_v1 $G/catvton_input/test_paired_b_v1
+```
+For each split it writes `test_<split>_baseline` (the dataset's masks, one per case) and `test_<split>_eq_v1` (equal-area masks) in `--inputs-dir`, both with the Method B folder's pair list in the same order, and `test_<split>_areas.csv` in `--out-dir` (per case: default, Method B and equal-area areas, erosion depth, IoU of the equal-area mask with Method B's). CatVTON then ran on these folders with the step 6 `sbatch` command, all in one job. Outputs: `group3/catvton_output/test_v1_compare/{unpaired,paired}_{baseline,eq_v1}/vitonhd-512/unpaired/<case_id>.jpg` (200, 200, 100 and 100 JPEGs, 384×512), same settings as the Method B v1 runs. The equal-area masks with their area CSVs are committed in `experiments/test_v1_inputs/`, and the outputs in `experiments/test_v1_outputs/`. Not scored yet.
 
 **7. Evaluate** (one CSV per method, then one comparison)
 ```bash
@@ -215,6 +226,7 @@ Results so far: `experiments/dev_lora_b_v1_hands/` (fine-tune on Method B v1 + h
 | `masks/sleeve_ratio.py` | Computes a sleeve-to-arm ratio per person from the parse map and keypoints, with flags |
 | `masks/agnostic_mask.py` | Re-implements VITON-HD's agnostic mask and measures its IoU against the dataset's masks |
 | `masks/method_b.py` | Method B (v1 defaults): starts from the dataset mask and removes pixels (`--protect-hands` for the hand-protection variant) |
+| `masks/equal_area.py` | Equal-area control: shrinks the dataset mask evenly to the Method B mask's pixel count, per case; writes the baseline and equal-area CatVTON input folders with the Method B folder's pair list, and a per-case area CSV |
 | `masks/view_masks.py` | Overlays masks on person images in a contact sheet. With `--by-case`, `--mask-dir` and `--compare-mask-dir` are read per case (`<case_id>_mask.png`); `--category` shows one category only |
 | `catvton/make_catvton_inputs.py` | Builds the folder that CatVTON's `inference.py` reads |
 | `catvton/train_spike.py` | Fine-tunes CatVTON (LoRA or self-attention) on training people with their own garments; `--mask-dir` for other masks, `--exclude-csv` to leave split people out; reports memory, time per step, loss and before/after samples, saves `<mode>_spike.pt` + `.json` |
@@ -240,13 +252,14 @@ Results so far: `experiments/dev_lora_b_v1_hands/` (fine-tune on Method B v1 + h
 - **Method B parameters (v1, frozen on the dev split):** target sleeve end 0.40 for short and 1.0 (the wrist) for long, arm-band half-width 0.14 of arm length, margin 30 pixels; these are the defaults of `method_b.py`. Version 0 used margin 15 (`--margin 15`). Do not change them before the test runs.
 - **Hand protection (optional, off by default):** `method_b.py --protect-hands` also removes hand pixels beyond the wrist from the mask (`--hand-gap`, default 0.05 of arm length, is kept past the wrist for the cuff). Garment pixels are never removed. On the 40 dev cases it removed hand pixels in 29, including 4 short-to-short cases, probably where the hand lies inside the torso zone or next to the garment. On the dev CatVTON check (v1 masks) it clipped no cuffs and left no visible seams at the wrist, and it kept wrist details such as bracelets that the other masks lose (dev cases 21 and 28). It is one of the four methods in the test run.
 - **Fallback:** if one arm's keypoints are unusable, that side keeps the default mask. If both arms or the shoulder or hip points are unusable, the whole pair uses the default mask. Fallbacks are logged in `method_b_log.csv`. Target labels: sleeveless counts as short; medium has no target sleeve end and also falls back to the default mask (this only occurs in the paired splits, which use the raw hand labels). Test fallbacks: unpaired 16 of 200 full and 38 one-sided; paired 17 of 100 full (9 of them medium targets) and 20 one-sided.
+- **Equal-area control (A-eq):** per case, the default mask shrunk evenly from its edge until it has exactly as many pixels as the Method B v1 mask: the pixels farthest from the edge are kept (Euclidean distance transform), ties from the top of the image down. It is matched to Method B v1, not to the hand-protection variant. On the test split the Method B v1 mask lies inside the default mask in all 300 cases, so the equal-area mask only loses pixels. Method B v1's area relative to the default mask (per-case median) is 0.82 for short-to-short, 0.99 for the other three unpaired categories and 0.92 for paired; in 19 of 200 unpaired and 17 of 100 paired cases Method B equals the default mask, and so does the equal-area mask. The equal-area mask matches Method B's area, not its pixels: their IoU has a median of 0.97 unpaired and 0.88 paired, minimum about 0.67. One erosion depth for all cases would not match: it takes about 18 px (at 768×1024) to match the mean area of short-to-short but 2–3 px for the other categories.
 - **Case IDs:** cases are named `dev_unpaired_0001` and so on. Method B masks are per case (`<case_id>_mask.png`), because they depend on the target garment.
 
 ## What not to commit
 
 Dataset images, generated masks, CatVTON outputs and weights stay out of the repo (see `.gitignore`). Keep them on the cluster in the group folder. Note that `.gitignore` ignores any folder named `data/`.
 
-One exception: the final test-split inputs and outputs are committed as a record of the main experiment: the Method B masks in `experiments/test_v1_inputs/` (about 4 KB each) and the CatVTON outputs in `experiments/test_v1_outputs/` (about 20 KB each). The repository is private; the outputs show VITON-HD models and must not be published. Dev and sweep masks and outputs are not committed; they can be rebuilt from the code and the settings in each experiment's README.
+One exception: the final test-split inputs and outputs are committed as a record of the main experiment: the Method B and equal-area masks in `experiments/test_v1_inputs/` (about 4 KB each) and the CatVTON outputs in `experiments/test_v1_outputs/` (about 20 KB each). The repository is private; the outputs show VITON-HD models and must not be published. Dev and sweep masks and outputs are not committed; they can be rebuilt from the code and the settings in each experiment's README.
 
 ## License
 

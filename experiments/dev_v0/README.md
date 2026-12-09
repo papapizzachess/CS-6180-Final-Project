@@ -96,13 +96,13 @@ to the held-out test set.
 - Preservation MAE excludes arms and hands.
 - SSIM and LPIPS are not applicable to unpaired cases.
 - Statistical significance has not yet been established.
-- Method A and held-out test evaluation remain pending.
+- Held-out test evaluation remains pending.
 
 ## Next Steps
 
 1. Blinded human validation of automatic sleeve labels.
 2. Finalize the evaluation methodology.
-3. Evaluate Method A and additional masking ablations.
+3. Evaluate additional masking ablations.
 4. Evaluate held-out paired and unpaired test cases.
 5. Conduct blinded human quality evaluation.
 6. Calculate confidence intervals.
