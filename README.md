@@ -6,8 +6,6 @@ We study how the mask given to CatVTON affects sleeve-length transfer on VITON-H
 
 ## Status
 
-## Status
-
 Done:
 - Dataset inventory, hand labels (230 images), and dev/test splits
 - Sleeve-ratio script, checked against the hand labels
