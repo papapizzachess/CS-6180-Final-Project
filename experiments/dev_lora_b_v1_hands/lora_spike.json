@@ -1,0 +1,16 @@
+{
+  "mode": "lora",
+  "rank": 16,
+  "alpha": 16,
+  "lr": 0.0001,
+  "steps": 4000,
+  "batch_size": 4,
+  "grad_accum": 1,
+  "seed": 0,
+  "mask_dir": "/courses/CS6180.202710/shared/final_proj/group3/train_masks/b_v1_hands/all",
+  "exclude_csv": [
+    "splits/dev_unpaired.csv",
+    "splits/dev_paired.csv"
+  ],
+  "training_pairs": 11599
+}
