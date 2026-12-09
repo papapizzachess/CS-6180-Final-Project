@@ -1,0 +1,5 @@
+method,total_cases,successful_cases,failed_cases,missing_cases,success_rate
+b_v1,100,100,0,0,1.0
+b_v1_hands,100,100,0,0,1.0
+baseline,100,100,0,0,1.0
+eq_v1,100,100,0,0,1.0

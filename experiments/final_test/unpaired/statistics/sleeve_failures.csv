@@ -1,0 +1,1 @@
+case_id,method,person_id,target_id,category,source_sleeve,target_sleeve,predicted_sleeve,sleeve_ratio,ratio_left,ratio_right,sleeve_correct,flags,status,error,target_class,eligible,predicted_left,measurable_left,correct_left,predicted_right,measurable_right,correct_right,n_measurable_arms,per_arm_measurable,per_arm_correct,verified_correct,fallback_group

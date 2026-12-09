@@ -1,0 +1,1 @@
+case_id,method,split,person_id,target_id,category,paired,source_sleeve,target_sleeve,ssim,lpips,preservation_mae,preservation_region_ratio,mask_area_ratio,evaluation_seconds,status,error,fallback_group

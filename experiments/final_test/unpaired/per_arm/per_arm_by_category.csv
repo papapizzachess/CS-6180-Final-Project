@@ -1,0 +1,17 @@
+method,category,total_cases,eligible_cases,unsupported_cases,failed_cases,zero_measurable_arms,one_measurable_arm,two_measurable_arms,measurable_cases,correct_cases,accuracy,coverage,verified_correct_rate
+b_v1,long_to_long,50,50,0,0,5,18,27,45,38,0.8444444444444444,0.9,0.76
+b_v1,long_to_short,50,50,0,0,5,12,33,45,39,0.8666666666666667,0.9,0.78
+b_v1,short_to_long,50,50,0,0,5,8,37,45,39,0.8666666666666667,0.9,0.78
+b_v1,short_to_short,50,50,0,0,3,7,40,47,44,0.9361702127659575,0.94,0.88
+b_v1_hands,long_to_long,50,50,0,0,5,18,27,45,39,0.8666666666666667,0.9,0.78
+b_v1_hands,long_to_short,50,50,0,0,5,12,33,45,39,0.8666666666666667,0.9,0.78
+b_v1_hands,short_to_long,50,50,0,0,5,8,37,45,39,0.8666666666666667,0.9,0.78
+b_v1_hands,short_to_short,50,50,0,0,3,7,40,47,44,0.9361702127659575,0.94,0.88
+baseline,long_to_long,50,50,0,0,6,17,27,44,37,0.8409090909090909,0.88,0.74
+baseline,long_to_short,50,50,0,0,5,12,33,45,39,0.8666666666666667,0.9,0.78
+baseline,short_to_long,50,50,0,0,5,7,38,45,36,0.8,0.9,0.72
+baseline,short_to_short,50,50,0,0,3,7,40,47,44,0.9361702127659575,0.94,0.88
+eq_v1,long_to_long,50,50,0,0,5,18,27,45,38,0.8444444444444444,0.9,0.76
+eq_v1,long_to_short,50,50,0,0,5,13,32,45,38,0.8444444444444444,0.9,0.76
+eq_v1,short_to_long,50,50,0,0,5,6,39,45,39,0.8666666666666667,0.9,0.78
+eq_v1,short_to_short,50,50,0,0,3,7,40,47,44,0.9361702127659575,0.94,0.88

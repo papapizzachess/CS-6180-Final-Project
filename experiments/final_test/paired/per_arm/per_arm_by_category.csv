@@ -1,0 +1,5 @@
+method,category,total_cases,eligible_cases,unsupported_cases,failed_cases,zero_measurable_arms,one_measurable_arm,two_measurable_arms,measurable_cases,correct_cases,accuracy,coverage,verified_correct_rate
+b_v1,paired,100,91,9,0,7,24,60,84,74,0.8809523809523809,0.9230769230769231,0.8131868131868132
+b_v1_hands,paired,100,91,9,0,7,24,60,84,74,0.8809523809523809,0.9230769230769231,0.8131868131868132
+baseline,paired,100,91,9,0,7,23,61,84,75,0.8928571428571429,0.9230769230769231,0.8241758241758241
+eq_v1,paired,100,91,9,0,7,24,60,84,70,0.8333333333333334,0.9230769230769231,0.7692307692307693
