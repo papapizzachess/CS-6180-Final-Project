@@ -33,45 +33,6 @@ The chain from data to these numbers is: `splits/test_*.csv` → masks (`masks/m
 - **Our splits** (`splits/`, built by `dataset/create_splits.py`, seed 42): dev cases come from the official train split, test cases from the official test split. Persons were drawn from the 230 hand-labeled images in `annotations/garment_annotations.csv`.
 - **Model weights** (downloaded from Hugging Face at run time): `zhengchong/CatVTON` (`vitonhd-16k-512` attention weights), `booksforcharlie/stable-diffusion-inpainting`, `stabilityai/sd-vae-ft-mse`. CatVTON's code is snapshotted in `catvton/upstream/` (CC BY-NC-SA 4.0, see `catvton/README.md`).
 
-## Status
-
-Done:
-- Final held-out evaluation of all 1200 generated images, with zero evaluation failures
-- Per-arm sleeve scoring, category and fallback analysis
-- Matched-case statistical analysis with 10000 source-person cluster-bootstrap repetitions
-- Final quantitative results documented in [experiments/final_test/](experiments/final_test/README.md)
-- Blinded human validation of the automatic per-arm sleeve metric: 95.31% human-automatic agreement (kappa 0.9057), 100% human-human agreement on 56 jointly classifiable arms; see `experiments/dev_human_validation/`
-- Dataset inventory, hand labels (230 images), and dev/test splits
-- Sleeve-ratio script, checked against the hand labels
-- Method B v0 masks for the 40 dev cases
-- CatVTON input folders for the dev cases (baseline and Method B)
-- CatVTON outputs for the 40 dev cases, baseline and Method B, with frozen weights (40/40 each; see step 6), scored in `experiments/dev_v0/`
-- Training feasibility test (`catvton/train_spike.py`): LoRA fine-tuning runs and is stable on one V100
-- Automatic evaluation pipeline: SSIM, LPIPS, preservation error, mask area and matched-case aggregation
-- Preservation evaluation on all 40 unpaired development cases for baseline and Method B, with zero failures
-- SCHP parsing and automatic sleeve-length evaluation on all 80 generated development images
-- Category-level evaluation and continuous sleeve-ratio comparisons
-- Preliminary development results recorded in [experiments/dev_v0/](experiments/dev_v0/README.md)
-- Method B v1 chosen from a sweep of `--margin` and `--band` on the dev cases: margin 30 px, band 0.14 (results in `experiments/dev_v1_sweep/`)
-- Dev check of Method B v1 with `--protect-hands`: no clipped cuffs or seams at the wrist; preservation error reduced by 4.4% relative to the baseline (`experiments/dev_v1_hands/`)
-- Test input folders for Method B v1 and Method B v1 + hand protection, unpaired (200) and paired (100): `group3/catvton_input/{test_unpaired,test_paired}_{b_v1,b_v1_hands}`
-- Equal-area masks for the test split (`masks/equal_area.py`), and the test input folders for the equal-area control and the baseline, unpaired (200) and paired (100): `group3/catvton/inputs/{test_unpaired,test_paired}_{eq_v1,baseline}`; the equal-area masks are committed in `experiments/test_v1_inputs/`
-- CatVTON test outputs for the baseline, equal-area control, Method B v1 and Method B v1 + hand protection, using frozen weights: 200 unpaired and 100 paired cases per method. Outputs are recorded in `experiments/test_v1_outputs/`; scored in `experiments/final_test/`.
-- LoRA fine-tuning pipeline (training masks for all training people, dev people excluded, LoRA inference that reuses CatVTON's `inference.py`); see "Fine-tuning (LoRA)" below
-- LoRA fine-tune on Method B v1 + hands masks, checked on dev: worse than the frozen model (preservation MAE +6% vs frozen Method B v1 + hands, and one long-to-short case with long sleeves), so not used for the test split (`experiments/dev_lora_b_v1_hands/`)
-
-Methods in the test run: baseline (default mask), Method B v1, Method B v1 + `--protect-hands`, and A-eq (the default mask eroded uniformly to Method B v1's area, per case). Method A (uniform dilation) was dropped.
-
-In progress:
-- LoRA fine-tune on the default masks (baseline), as the control for the effect of fine-tuning itself
-
-Not done yet:
-- Formal approval status of the written test analysis plan remains undocumented
-- Final blinded human quality evaluation (omitted due to time constraints)
-- A second Method B fine-tune with a random target sleeve class per training person, if the baseline fine-tune points to the training masks as the problem
-- Per-arm width measurement (omitted due to time constraints)
-- Dev check of the equal-area control (its test masks and runs went ahead without it)
-
 ## Repository layout
 
 | Folder | Contents |
