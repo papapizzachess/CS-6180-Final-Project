@@ -1,3 +1,13 @@
+"""Matched-case statistics for the final test run (cluster bootstrap over source persons).
+
+Reads the per-method CSVs that final_eval.sbatch writes to <root>/{unpaired,paired}/
+and writes <root>/<split>/statistics/. The committed copy of those CSVs is
+experiments/final_test/, so the committed numbers can be regenerated with
+
+    python3 -m evaluation.final_statistics --root experiments/final_test
+"""
+
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -158,9 +168,9 @@ def validate_cases(df, expected):
         )
 
 
-def analyze(split):
+def analyze(split, root=ROOT):
 
-    directory = ROOT / split
+    directory = Path(root) / split
     output = directory / "statistics"
     output.mkdir(parents=True, exist_ok=True)
 
@@ -413,7 +423,15 @@ def analyze(split):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--root", default=str(ROOT),
+        help="folder with <split>/*_metrics.csv and *_sleeves.csv "
+             "(default: results/final_test, where final_eval.sbatch writes)"
+    )
+    args = parser.parse_args()
+
     for split in ["unpaired", "paired"]:
-        analyze(split)
+        analyze(split, args.root)
 
     print("\nFinal statistical analysis completed.")

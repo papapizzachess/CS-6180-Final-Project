@@ -4,6 +4,35 @@ CS 6180 final project, Group 3: Ben Li, Xuelan Lin, Siting Wen.
 
 We study how the mask given to CatVTON affects sleeve-length transfer on VITON-HD. We compare the dataset's default mask with a target-garment-aware mask (Method B), first with frozen CatVTON weights and then with LoRA-adapted weights. An equal-area control (A-eq) separates the effect of Method B's smaller mask from the effect of where it removes pixels.
 
+## Headline result
+
+On the held-out VITON-HD test split (200 unpaired and 100 paired cases per method, frozen CatVTON weights), Method B v1 lowers the preservation error (mean absolute pixel difference over background, hair, face and lower body) relative to the default mask:
+
+| Split | Comparison | Mean improvement (MAE decrease) | 95% CI (cluster bootstrap) | Relative change in MAE |
+| --- | --- | ---: | --- | ---: |
+| unpaired | B v1 vs baseline | 0.001107 | [0.000636, 0.001672] | −6.15% |
+| unpaired | B v1 + hands vs baseline | 0.001230 | [0.000759, 0.001789] | −6.84% |
+| unpaired | B v1 vs A-eq (equal area) | −0.000220 | [−0.000808, 0.000265] | +1.32% |
+
+Sleeve-length accuracy differences are statistically inconclusive. The equal-area control (A-eq), which removes the same number of pixels uniformly, does at least as well as Method B, so these results do not show that Method B's placement of the mask matters beyond its smaller area. All numbers, paired SSIM/LPIPS and the limitations are in [experiments/final_test/README.md](experiments/final_test/README.md). The table above comes from `experiments/final_test/unpaired/statistics/matched_comparisons.csv` (rows with `subset=all`, `metric=preservation_mae`).
+
+**How it is produced.** CatVTON outputs (committed in `experiments/test_v1_outputs/`) are scored by one job, and the statistics are computed from its CSVs:
+```bash
+sbatch experiments/final_test/final_eval.sbatch          # per-case metrics, sleeve scores, aggregates -> results/final_test/
+python3 -m evaluation.final_statistics                    # cluster bootstrap -> results/final_test/<split>/statistics/
+```
+The scored CSVs are committed in `experiments/final_test/`, so the statistics step can be rerun from the repo alone (no dataset or GPU needed; reproduces the committed files byte for byte):
+```bash
+python3 -m evaluation.final_statistics --root experiments/final_test
+```
+The chain from data to these numbers is: `splits/test_*.csv` → masks (`masks/method_b.py`, `masks/equal_area.py`; committed in `experiments/test_v1_inputs/` with parameters and commit hashes) → CatVTON (`catvton/make_catvton_inputs.py`, `catvton/explorer/run_catvton_folders.sbatch`) → SCHP parsing (`experiments/final_test/test_schp.sbatch`) → scoring (`final_eval.sbatch`) → statistics (`evaluation/final_statistics.py`).
+
+## Data
+
+- **VITON-HD** (Choi et al., "VITON-HD: High-Resolution Virtual Try-On via Misalignment-Aware Normalization", CVPR 2021). Download from the official repository, https://github.com/shadow2496/VITON-HD. It is licensed CC BY-NC 4.0 (non-commercial). It has 13,679 person/garment pairs at 768×1024, split 11,647 train / 2,032 test, each with a person image, garment image, garment mask, human parsing map (`image-parse-v3`), OpenPose keypoints and the agnostic mask that serves as our baseline mask. The dataset is not in this repo.
+- **Our splits** (`splits/`, built by `dataset/create_splits.py`, seed 42): dev cases come from the official train split, test cases from the official test split. Persons were drawn from the 230 hand-labeled images in `annotations/garment_annotations.csv`.
+- **Model weights** (downloaded from Hugging Face at run time): `zhengchong/CatVTON` (`vitonhd-16k-512` attention weights), `booksforcharlie/stable-diffusion-inpainting`, `stabilityai/sd-vae-ft-mse`. CatVTON's code is snapshotted in `catvton/upstream/` (CC BY-NC-SA 4.0, see `catvton/README.md`).
+
 ## Status
 
 Done:
@@ -50,8 +79,8 @@ Not done yet:
 | `dataset/` | `prepare_dataset.py`, `annotate_garments.py`, `create_splits.py`, `compare_ratio_labels.py` |
 | `masks/` | `sleeve_ratio.py`, `agnostic_mask.py`, `method_b.py`, `equal_area.py`, `view_masks.py` |
 | `catvton/` | `make_catvton_inputs.py`, `train_spike.py`, the CatVTON code snapshot (`upstream/`), the Explorer scripts (`explorer/`: run scripts, `ab_sheet.py`, `schp_parse.py`), and its own `README.md` |
-| `evaluation/` | `evaluate.py`, `aggregate_results.py`, `evaluate_sleeves.py`, `evaluate_per_arm.py`, `visualize_preservation.py`, `metrics/reconstruction.py` (SSIM, LPIPS), `metrics/preservation.py` (preservation error, mask area) |
-| `experiments/` | One folder per scored run, with result CSVs and a README (`dev_v0/`: baseline vs Method B v0; `dev_v1_sweep/`: the Method B v1 parameter sweep; `dev_v1_hands/`: the hand-protection dev check; `test_v1_inputs/`: the final Method B and equal-area test masks and their logs; `test_v1_outputs/`: the CatVTON test outputs; `dev_lora_b_v1_hands/`: the LoRA fine-tune on Method B v1 + hands masks) |
+| `evaluation/` | `evaluate.py`, `aggregate_results.py`, `evaluate_sleeves.py`, `evaluate_per_arm.py`, `final_statistics.py`, `prepare_sleeve_validation.py`, `prepare_second_annotator.py`, `analyze_sleeve_validation.py`, `sleeve_annotation.html`, `visualize_preservation.py`, `metrics/reconstruction.py` (SSIM, LPIPS), `metrics/preservation.py` (preservation error, mask area) |
+| `experiments/` | One folder per scored run, with result CSVs and a README (`dev_v0/`: baseline vs Method B v0; `dev_v1_sweep/`: the Method B v1 parameter sweep; `dev_v1_hands/`: the hand-protection dev check; `test_v1_inputs/`: the final Method B and equal-area test masks and their logs; `test_v1_outputs/`: the CatVTON test outputs; `dev_lora_b_v1_hands/`: the LoRA fine-tune on Method B v1 + hands masks; `dev_per_arm/`: per-arm sleeve scoring on dev; `dev_human_validation/`: blinded human check of the sleeve metric; `TEST_ANALYSIS_PLAN.md`: the analysis plan written before test scoring; `final_test/`: the scored test results, statistics and job scripts behind the headline result) |
 | `tests/` | `test_metrics.py` (unit tests for the metrics on synthetic images) |
 | `annotations/` | `dataset_inventory.csv` (13,679 VITON-HD samples), `garment_annotations.csv` (230 hand labels) |
 | `splits/` | `dev_unpaired.csv` (40 cases), `dev_paired.csv` (10), `test_unpaired.csv` (200), `test_paired.csv` (100) |
@@ -120,7 +149,7 @@ G=/courses/CS6180.202710/shared/final_proj/group3
 python3 masks/equal_area.py --dataset-root $G/viton_hd --out-dir $G/catvton/equal_area --inputs-dir $G/catvton/inputs \
   $G/catvton_input/test_unpaired_b_v1 $G/catvton_input/test_paired_b_v1
 ```
-For each split it writes `test_<split>_baseline` (the dataset's masks, one per case) and `test_<split>_eq_v1` (equal-area masks) in `--inputs-dir`, both with the Method B folder's pair list in the same order, and `test_<split>_areas.csv` in `--out-dir` (per case: default, Method B and equal-area areas, erosion depth, IoU of the equal-area mask with Method B's). CatVTON then ran on these folders with the step 6 `sbatch` command, all in one job. Outputs: `group3/catvton_output/test_v1_compare/{unpaired,paired}_{baseline,eq_v1}/vitonhd-512/unpaired/<case_id>.jpg` (200, 200, 100 and 100 JPEGs, 384×512), same settings as the Method B v1 runs. The equal-area masks with their area CSVs are committed in `experiments/test_v1_inputs/`, and the outputs in `experiments/test_v1_outputs/`. Not scored yet.
+For each split it writes `test_<split>_baseline` (the dataset's masks, one per case) and `test_<split>_eq_v1` (equal-area masks) in `--inputs-dir`, both with the Method B folder's pair list in the same order, and `test_<split>_areas.csv` in `--out-dir` (per case: default, Method B and equal-area areas, erosion depth, IoU of the equal-area mask with Method B's). CatVTON then ran on these folders with the step 6 `sbatch` command, all in one job. Outputs: `group3/catvton_output/test_v1_compare/{unpaired,paired}_{baseline,eq_v1}/vitonhd-512/unpaired/<case_id>.jpg` (200, 200, 100 and 100 JPEGs, 384×512), same settings as the Method B v1 runs. The equal-area masks with their area CSVs are committed in `experiments/test_v1_inputs/`, and the outputs in `experiments/test_v1_outputs/`. Scored in `experiments/final_test/` (see step 10).
 
 **7. Evaluate** (one CSV per method, then one comparison)
 ```bash
@@ -166,7 +195,7 @@ Automatic classifications require human validation because
 segmentation errors, missing keypoints and limited arm visibility
 can produce incorrect or unmeasurable results.
 
-**9. Preliminary development results**
+**9. Early development results (Method B v0; superseded by v1 and the test run, see step 10)**
 
 | Metric | Baseline | Method B v0 |
 | --- | ---: | ---: |
@@ -186,6 +215,16 @@ of statistical equivalence or held-out test performance.
 
 See [experiments/dev_v0/README.md](experiments/dev_v0/README.md)
 for detailed results, category-level comparisons and failure analysis.
+
+**10. Final test evaluation** (frozen weights, four methods, test split)
+
+SCHP parsing of the test outputs (`experiments/final_test/test_schp.sbatch`), then all metrics and aggregates in one job, then the statistics:
+```bash
+sbatch experiments/final_test/test_schp.sbatch
+sbatch experiments/final_test/final_eval.sbatch
+python3 -m evaluation.final_statistics            # or --root experiments/final_test for the committed CSVs
+```
+Both job scripts hold the exact paths used on Explorer. Results, the evaluation commit and the environment used are in `experiments/final_test/`; see "Headline result" above.
 
 **Training feasibility test** (GPU node, CatVTON environment)
 ```bash
@@ -244,6 +283,11 @@ Results so far: `experiments/dev_lora_b_v1_hands/` (fine-tune on Method B v1 + h
 | `evaluation/aggregate_results.py` | Combines per-method results on matched cases and compares each method with the baseline |
 | `evaluation/evaluate_sleeves.py` | Estimates generated sleeve length from SCHP parsing maps and source keypoints; reports accuracy and measurement coverage |
 | `evaluation/evaluate_per_arm.py` | Scores every measurable arm independently and reports sleeve accuracy and coverage |
+| `evaluation/final_statistics.py` | Matched-case comparisons with a source-person cluster bootstrap (10,000 repetitions, seed 0), fallback subsets and failure counts for the final test run (`--root` picks the folder of scored CSVs) |
+| `evaluation/prepare_sleeve_validation.py` | Builds the blinded image set for the human check of the sleeve metric |
+| `evaluation/prepare_second_annotator.py` | Draws the stratified subset for the second annotator (seed 42) |
+| `evaluation/sleeve_annotation.html` | Offline page used to label the validation images |
+| `evaluation/analyze_sleeve_validation.py` | Human-vs-automatic and human-vs-human agreement, Cohen's kappa and confusion tables (`experiments/dev_human_validation/`) |
 | `evaluation/visualize_preservation.py` | Visualizes source-derived preservation regions used for evaluation |
 
 ## Conventions
