@@ -7,7 +7,7 @@ Date: 2026-12-05
 - Dataset: VITON-HD
 - Split: dev_unpaired.csv
 - Cases: 40 (10 per sleeve-transition category)
-- Methods: baseline and Method B v0
+- Methods: baseline and Adp v0
 - Model: frozen CatVTON
 - Resolution: 384 x 512
 - Inference steps: 50
@@ -19,7 +19,7 @@ Date: 2026-12-05
 
 ## Overall Results
 
-| Metric | Baseline | Method B |
+| Metric | Baseline | Adp v0 |
 | --- | ---: | ---: |
 | Preservation MAE | 0.019432 | 0.017944 |
 | Mask area ratio | 0.319138 | 0.288477 |
@@ -29,10 +29,10 @@ Date: 2026-12-05
 | Verified correct / all cases | 90.00% | 90.00% |
 | Successful preservation evaluations | 40/40 | 40/40 |
 
-Method B reduces mean preservation MAE by 7.66%
+Adp v0 reduces mean preservation MAE by 7.66%
 and mean mask area by 9.61% relative to baseline.
 
-Method B achieves lower preservation MAE in 31/40
+Adp v0 achieves lower preservation MAE in 31/40
 cases and reduces mean preservation error in all
 four sleeve-transition categories.
 
@@ -55,7 +55,7 @@ four sleeve-transition categories.
 | Long to long | 8 | 8 | 10 |
 | Overall | 36 | 38 | 40 |
 
-The results are identical for baseline and Method B.
+The results are identical for baseline and Adp v0.
 
 The mean absolute difference between estimated sleeve
 ratios is 0.036105 across 38 matched measurable cases.
@@ -80,7 +80,7 @@ not independently validated human annotations.
 
 ## Preliminary Conclusion
 
-Method B improves non-garment preservation while
+Adp v0 improves non-garment preservation while
 maintaining the same measured sleeve-length accuracy
 on the development split.
 

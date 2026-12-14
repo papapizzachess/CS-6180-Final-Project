@@ -30,20 +30,20 @@ No CatVTON inference or SCHP parsing was repeated.
 | Method | Correct | Measurable | Accuracy | Coverage |
 | --- | ---: | ---: | ---: | ---: |
 | Baseline | 36 | 38 | 94.74% | 95% |
-| Method B v0 | 35 | 38 | 92.11% | 95% |
-| Method B v1 | 36 | 38 | 94.74% | 95% |
-| Method B v1 + hands | 36 | 38 | 94.74% | 95% |
-| Method B v1 + hands + LoRA | 35 | 38 | 92.11% | 95% |
+| Adp v0 | 35 | 38 | 92.11% | 95% |
+| Adp | 36 | 38 | 94.74% | 95% |
+| Adp + hands | 36 | 38 | 94.74% | 95% |
+| Adp + hands + LoRA | 35 | 38 | 92.11% | 95% |
 
 ## Arm Measurement Coverage
 
 | Method | Zero arms | One arm | Two arms |
 | --- | ---: | ---: | ---: |
 | Baseline | 2 | 10 | 28 |
-| Method B v0 | 2 | 10 | 28 |
-| Method B v1 | 2 | 11 | 27 |
-| Method B v1 + hands | 2 | 11 | 27 |
-| Method B v1 + hands + LoRA | 2 | 10 | 28 |
+| Adp v0 | 2 | 10 | 28 |
+| Adp | 2 | 11 | 27 |
+| Adp + hands | 2 | 11 | 27 |
+| Adp + hands + LoRA | 2 | 10 | 28 |
 
 All 200 method-case evaluations completed without
 execution failures.
@@ -53,7 +53,7 @@ execution failures.
 One disagreement was found between averaged-arm
 and per-arm scoring:
 
-- Method: Method B v0
+- Method: Adp v0
 - Case: dev_unpaired_0020
 - Target: long
 - Left arm ratio: 1.0
@@ -65,7 +65,7 @@ The averaged ratio exceeds 0.5 and hides the
 incorrect right sleeve.
 
 This result supports the use of per-arm scoring
-and is consistent with the earlier selection of v1.
+and is consistent with the earlier selection of the final Adp setting.
 
 ## Limitations
 

@@ -11,8 +11,8 @@ held-out test outputs.
 Three frozen-weight methods were evaluated:
 
 - Baseline: 40 development images.
-- Method B v1: 40 development images.
-- Method B v1 + hands: 40 development images.
+- Adp: 40 development images.
+- Adp + hands: 40 development images.
 
 The primary annotator labeled all 120 images
 (240 individual arms).
@@ -49,8 +49,8 @@ Primary annotator versus automatic evaluator:
 | Method | Agreement | Cohen's kappa | Automatic coverage |
 | --- | ---: | ---: | ---: |
 | Baseline | 95.38% | 0.9071 | 82.50% |
-| Method B v1 | 95.31% | 0.9059 | 81.25% |
-| Method B v1 + hands | 95.24% | 0.9041 | 81.25% |
+| Adp | 95.31% | 0.9059 | 81.25% |
+| Adp + hands | 95.24% | 0.9041 | 81.25% |
 
 Agreement is similar across the three validated methods.
 This provides no obvious evidence of method-specific
@@ -58,7 +58,7 @@ measurement bias on the development sample.
 
 Statistical equivalence has not been established.
 
-The equal-area control was not included because
+EQA was not included because
 development outputs were unavailable.
 
 ## Measurement Coverage
@@ -139,7 +139,7 @@ team approval of the test analysis plan.
 - Arms and repeated source people are not independent.
 - Automatic measurement coverage remains imperfect.
 - Agreement is conditional on joint classifiability.
-- The equal-area control has not been human-validated.
+- EQA has not been human-validated.
 - No confidence intervals are reported in this analysis.
 - Arm-width measurement is a separate metric.
 

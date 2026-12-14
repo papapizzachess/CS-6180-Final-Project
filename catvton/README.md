@@ -60,13 +60,13 @@ Runs CatVTON on input folders built by `make_catvton_inputs.py` (step 5 of the m
 
 ### Side-by-side sheets: `ab_sheet.py`
 
-Makes one JPEG per 10 cases in `<group>/catvton_output/ab_sheets`. Each row is one case: the person, the target garment, the default mask over the person (magenta), the baseline result, the Method B mask and the Method B result. It needs only numpy and Pillow, but Explorer's login node stopped it (`Killed`), so run it as a short job:
+Makes one JPEG per 10 cases in `<group>/catvton_output/ab_sheets`. Each row is one case: the person, the target garment, the default mask over the person (magenta), the baseline result, the Adp mask and the Adp result. It needs only numpy and Pillow, but Explorer's login node stopped it (`Killed`), so run it as a short job:
 
     G=/courses/CS6180.202710/shared/final_proj/group3
     sbatch -p short -c 2 --mem=4G --time=00:20:00 --account=cs6180.202710 -J ab-sheets -o /home/%u/ab-sheets-%j.log \
       --wrap "unset PYTHONPATH PYTHONHOME; export PYTHONNOUSERSITE=1; $G/catvton/env/bin/python $G/catvton/ab_sheet.py --group $G && chmod -R a+rX $G/catvton_output/ab_sheets"
 
-The log's last line starts with `SHEETS OK`. It says in how many cases the two masks differ and how much of the default mask's area the Method B mask covers on average.
+The log's last line starts with `SHEETS OK`. It says in how many cases the two masks differ and how much of the default mask's area the Adp mask covers on average.
 
 ### Human parsing: `schp_parse.py`
 

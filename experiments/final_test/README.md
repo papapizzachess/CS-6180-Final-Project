@@ -7,9 +7,14 @@ Date: 2026-12-09
 Four methods using frozen CatVTON weights:
 
 - Baseline: default VITON-HD mask.
-- A-eq: uniform erosion matched to Method B v1 mask area.
-- Method B v1: target-garment-aware adaptive masking.
-- Method B v1 + hands: adaptive masking with hand protection.
+- EQA: uniform erosion matched to Adp mask area.
+- Adp: target-garment-aware adaptive masking.
+- Adp + hands: adaptive masking with hand protection.
+
+In the CSVs and file names the methods keep their earlier
+labels: `baseline`, `eq_v1` (EQA, formerly A-eq),
+`b_v1` (Adp, formerly Method B) and `b_v1_hands`
+(Adp + hands).
 
 Each method was evaluated on 200 unpaired and 100 paired
 test cases, for 1200 generated images in total.
@@ -22,9 +27,9 @@ No test-driven parameter tuning was performed.
 | Method | Preservation MAE | Sleeve accuracy | Coverage | Verified correct rate | Mask area ratio |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Baseline | 0.017999 | 86.19% | 90.50% | 78.00% | 0.346910 |
-| A-eq | 0.016672 | 87.36% | 91.00% | 79.50% | 0.328170 |
-| B v1 | 0.016892 | 87.91% | 91.00% | 80.00% | 0.328170 |
-| B v1 + hands | 0.016769 | 88.46% | 91.00% | 80.50% | 0.324825 |
+| EQA | 0.016672 | 87.36% | 91.00% | 79.50% | 0.328170 |
+| Adp | 0.016892 | 87.91% | 91.00% | 80.00% | 0.328170 |
+| Adp + hands | 0.016769 | 88.46% | 91.00% | 80.50% | 0.324825 |
 
 Sleeve accuracy is calculated among measurable cases.
 Coverage and verified correct rate use all eligible cases.
@@ -34,9 +39,9 @@ Coverage and verified correct rate use all eligible cases.
 | Method | SSIM | LPIPS | Preservation MAE | Sleeve accuracy | Coverage | Verified correct rate |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Baseline | 0.826911 | 0.115275 | 0.016143 | 89.29% | 92.31% | 82.42% |
-| A-eq | 0.833222 | 0.110636 | 0.014803 | 83.33% | 92.31% | 76.92% |
-| B v1 | 0.834149 | 0.111869 | 0.015356 | 88.10% | 92.31% | 81.32% |
-| B v1 + hands | 0.834897 | 0.111214 | 0.015198 | 88.10% | 92.31% | 81.32% |
+| EQA | 0.833222 | 0.110636 | 0.014803 | 83.33% | 92.31% | 76.92% |
+| Adp | 0.834149 | 0.111869 | 0.015356 | 88.10% | 92.31% | 81.32% |
+| Adp + hands | 0.834897 | 0.111214 | 0.015198 | 88.10% | 92.31% | 81.32% |
 
 Nine medium-sleeve cases were excluded from binary
 sleeve scoring but retained in other evaluations.
@@ -54,12 +59,12 @@ Positive improvement values indicate better performance.
 
 | Comparison | Mean improvement | 95% CI |
 | --- | ---: | --- |
-| B v1 vs baseline | 0.001107 | [0.000636, 0.001672] |
-| B v1 vs A-eq | -0.000220 | [-0.000808, 0.000265] |
-| B v1 + hands vs B v1 | 0.000123 | [0.000029, 0.000217] |
-| B v1 + hands vs baseline | 0.001230 | [0.000759, 0.001789] |
+| Adp vs baseline | 0.001107 | [0.000636, 0.001672] |
+| Adp vs EQA | -0.000220 | [-0.000808, 0.000265] |
+| Adp + hands vs Adp | 0.000123 | [0.000029, 0.000217] |
+| Adp + hands vs baseline | 0.001230 | [0.000759, 0.001789] |
 
-### Paired B v1 vs Baseline
+### Paired Adp vs Baseline
 
 | Metric | Mean improvement | 95% CI |
 | --- | ---: | --- |
@@ -72,26 +77,26 @@ without multiple-comparison correction.
 
 ## Main Findings
 
-1. Method B v1 reduces unpaired preservation MAE by
+1. Adp reduces unpaired preservation MAE by
    approximately 6.15% relative to the baseline.
 
-2. Method B v1 + hands reduces unpaired preservation
+2. Adp + hands reduces unpaired preservation
    MAE by approximately 6.84% relative to the baseline.
 
-3. Method B improves paired SSIM, LPIPS and preservation
+3. Adp improves paired SSIM, LPIPS and preservation
    MAE relative to the baseline.
 
 4. Unpaired verified sleeve correctness improves by
-   2.0 percentage points for B v1 and 2.5 percentage
-   points for B v1 + hands relative to the baseline.
+   2.0 percentage points for Adp and 2.5 percentage
+   points for Adp + hands relative to the baseline.
    These differences are statistically inconclusive.
 
-5. A-eq achieves lower preservation MAE than B v1
+5. EQA achieves lower preservation MAE than Adp
    on both splits. The paired difference has a
    confidence interval excluding zero.
 
 6. The results do not establish that adaptive mask
-   placement is superior to equal-area erosion.
+   placement is superior to equal-area erosion (EQA).
 
 7. Adding hand protection improves automatic
    preservation and paired reconstruction metrics,
@@ -111,7 +116,7 @@ All cases are retained in the primary evaluation.
 The non-full-fallback analysis includes 184 unpaired
 and 83 paired cases per method.
 
-Method B's preservation improvements over the baseline
+Adp's preservation improvements over the baseline
 remain present after excluding full fallback cases.
 
 There were zero image evaluation failures and zero
@@ -136,7 +141,7 @@ See ../dev_human_validation/README.md for details.
 
 ## Limitations
 
-- A-eq was not validated on development images.
+- EQA was not validated on development images.
 - Automatic sleeve measurement coverage is imperfect.
 - Sleeve correctness improvements are inconclusive.
 - Preservation MAE excludes arms and hands.
@@ -154,7 +159,7 @@ in the repository.
 ## Reproducibility
 
 - final_eval.sbatch: automatic evaluation job.
-- test_schp.sbatch: baseline and A-eq parsing job.
+- test_schp.sbatch: baseline and EQA parsing job.
 - evaluation_commit.txt: evaluation code revision.
 - requirements-used.txt: evaluation environment.
 - ../../evaluation/final_statistics.py:

@@ -1,5 +1,7 @@
 # Final Test Analysis Plan
 
+> Note added after test scoring (2026-12-14): the methods were later renamed. Method B v1 is now Adaptive (Adp), Method B v1 + hands is Adp + hands, and A-eq is Equal Area (EQA). The plan below keeps its original wording.
+
 Status: Proposed; pending team approval.
 
 ## 1. Objective
