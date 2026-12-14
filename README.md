@@ -65,7 +65,7 @@ Run every command from the repo root. Replace `<ROOT>` with the dataset root.
 
 ## Workflow
 
-**1. Dataset inventory, labels and splits** (Ben)
+**1. Dataset inventory, labels and splits**
 ```bash
 python3 dataset/prepare_dataset.py --dataset-root <ROOT>
 python3 dataset/annotate_garments.py --dataset-root <ROOT>      # builds an offline annotation page; export the labels as garment_annotations.csv
@@ -100,7 +100,7 @@ python3 catvton/make_catvton_inputs.py --split-csv splits/dev_unpaired.csv \
   --dataset-root <ROOT> --mask-dir method_b_dev --output-root catvton_in/dev_method_b --copy
 ```
 
-**6. Run CatVTON on each folder** (Siting). Run both folders in one job, so they get the same settings (same checkpoint, `--mixed_precision fp16`, batch size 4, seed 555), without `--eval_pair`:
+**6. Run CatVTON on each folder.** Run both folders in one job, so they get the same settings (same checkpoint, `--mixed_precision fp16`, batch size 4, seed 555), without `--eval_pair`:
 ```bash
 sbatch /courses/CS6180.202710/shared/final_proj/group3/catvton/run_catvton_folders.sbatch \
   <baseline input folder> <output root>/dev_baseline <Adp input folder> <output root>/dev_method_b
@@ -130,7 +130,7 @@ python3 -m evaluation.aggregate_results --split-csv splits/dev_unpaired.csv \
 
 On Explorer, the Adp v0 masks of the dev run are in `/courses/CS6180.202710/shared/final_proj/group3/catvton/inputs/dev_method_b/test/agnostic-mask`, so `--mask-dir` can point there. The dev results are in `experiments/dev_v0/README.md`.
 
-**8. Automatic sleeve-length evaluation** (Ben)
+**8. Automatic sleeve-length evaluation**
 
 First, generate SCHP LIP parsing maps from the CatVTON outputs
 using `catvton/explorer/schp_parse.py` in the shared CatVTON
