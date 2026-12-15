@@ -2,7 +2,7 @@
 
 Date: 2026-12-07
 
-CatVTON results for the test split, committed as a record of the main experiment (see "What not to commit" in the main README). The repository is private; these images show VITON-HD models and must not be published outside the course.
+CatVTON results for the test split, committed as a record of the main experiment (see "What not to commit" in the main README). The repository is public. These generated images depict VITON-HD models and were produced for course evaluation. Their public availability does not grant additional rights to use or redistribute them; any reuse or redistribution must comply with the applicable dataset and model licenses and underlying image rights.
 
 | Folder | Method | Cases | Inputs |
 | --- | --- | --- | --- |

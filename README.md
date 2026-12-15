@@ -270,7 +270,7 @@ Results so far: `experiments/dev_lora_b_v1_hands/` (fine-tune on Adp + hands mas
 
 Dataset images, generated masks, CatVTON outputs and weights stay out of the repo (see `.gitignore`). Keep them on the cluster in the group folder. Note that `.gitignore` ignores any folder named `data/`.
 
-One exception: the final test-split inputs and outputs are committed as a record of the main experiment: the Adp and EQA masks in `experiments/test_v1_inputs/` (about 4 KB each) and the CatVTON outputs in `experiments/test_v1_outputs/` (about 20 KB each). The repository is private; the outputs show VITON-HD models and must not be published. Dev and sweep masks and outputs are not committed; they can be rebuilt from the code and the settings in each experiment's README.
+One exception: the final test-split inputs and outputs are committed as a record of the main experiment: the Adp and EQA masks in `experiments/test_v1_inputs/` (about 4 KB each) and the CatVTON outputs in `experiments/test_v1_outputs/` (about 20 KB each). The repository is public. These generated images depict VITON-HD models and were produced for course evaluation. Their public availability does not grant additional rights to use or redistribute them; any reuse or redistribution must comply with the applicable dataset and model licenses and underlying image rights. Dev and sweep masks and outputs are not committed; they can be rebuilt from the code and the settings in each experiment's README.
 
 ## License
 
